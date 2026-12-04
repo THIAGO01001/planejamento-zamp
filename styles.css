@@ -31,3 +31,7 @@ textarea{width:100%;height:170px;background:var(--sf);border:1px solid var(--bd)
 #tt{font-size:8pt;display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:4px;padding:3px 10px;border-radius:6px}
 @media print{header,.tb,.mh,#tw{display:none!important}.w{max-height:none;overflow:visible}}
 #aud{border:1px solid var(--bd,#ddd);border-radius:12px;padding:18px;background:var(--cd,#fff);color:inherit}#aud input{padding:8px;border:1px solid var(--bd,#ccc);border-radius:8px;background:transparent;color:inherit}#on{margin-right:6px}
+
+/* Gestão de usuários */
+#ul table{min-width:760px}#ul select{min-width:145px;padding:6px 8px}#ul input[type=checkbox]{accent-color:var(--ac)}#ul button:disabled,#ul select:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:760px){header{gap:7px;padding:8px}.lg{font-size:14px}#ug{font-size:12px}main{padding:12px 9px}}

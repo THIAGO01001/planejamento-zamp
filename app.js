@@ -126,9 +126,55 @@ H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(importação)',c:f
 $('#ip_t').textContent='Importação concluída';tx.textContent+=`\nResultado: ${nw} lojas criadas com template, ${up} atualizadas (só campos vazios), ${sk} ignoradas.`+(newCols.length?`\nNovas colunas: ${newCols.join(', ')}`:'');ok.disabled=false;toast('Arquivo importado: '+nw+' lojas novas, '+up+' atualizadas','ok');
 const sem=[...new Set(rows.map(o=>rec(o,mp,[]).marca).filter(b=>!getTpl(b)))];if(sem.length)toast('Sem template para: '+sem.map(b=>MARCAS[b]||b).join(', ')+' (1 linha em branco por loja). Cadastre em Templates.','warn');
 showTab()}catch(e){$('#ip_t').textContent='Erro ao processar o arquivo';tx.textContent=String(e.message||e);ok.disabled=false;toast('Erro ao processar o arquivo','err')}}
+/* ---------- gestão de usuários (somente Administrador) ---------- */
+let USERS_CACHE = [];
+function isAdminUser(){return !!(CLOUD.session && CLOUD.profile && CLOUD.profile.ativo !== false && CLOUD.profile.perfil === 'Administrador')}
+function usersPage(){
+  if(!isAdminUser()) { toast('Acesso restrito ao Administrador','warn'); return show() }
+  $('#ws').style.display='none'; $('#ug').textContent='← Voltar ao planejamento';
+  $('#mn').innerHTML=`<div class="mh"><div><h2 style="margin:0">Gestão de Usuários</h2><span class="mu">Controle quem pode visualizar ou editar o Planejamento ZAMP</span></div><span style="flex:1"></span><button class="b" id="ur">↻ Atualizar lista</button></div>
+  <div class="k"><div class="c a"><b id="uc">—</b><span>Usuários cadastrados</span></div><div class="c"><b id="ue">—</b><span>Com permissão de edição</span></div><div class="c"><b id="uv">—</b><span>Somente consulta</span></div></div>
+  <div class="tb"><input id="uq" placeholder="Buscar por nome ou e-mail" style="min-width:260px;max-width:100%"><span class="mu">Novos usuários entram como Consulta. Apenas o Administrador pode alterar os acessos.</span></div>
+  <div id="ul" class="w"><div style="padding:18px" class="mu">Carregando usuários…</div></div>
+  <p class="mu" style="margin-top:10px">Por segurança, esta tela não permite conceder o perfil Administrador nem alterar o seu próprio acesso.</p>`;
+  loadUsers();
+}
+function drawUsers(){
+  const q=($('#uq')?.value||'').trim().toLocaleLowerCase('pt-BR');
+  const rows=USERS_CACHE.filter(u=>(u.email||'').toLocaleLowerCase('pt-BR').includes(q)||(u.nome||'').toLocaleLowerCase('pt-BR').includes(q));
+  const total=USERS_CACHE.length, editors=USERS_CACHE.filter(u=>u.ativo!==false&&['Administrador','Planejamento'].includes(u.perfil)).length;
+  $('#uc').textContent=total; $('#ue').textContent=editors; $('#uv').textContent=USERS_CACHE.filter(u=>u.perfil==='Consulta'||u.ativo===false).length;
+  $('#ul').innerHTML=`<table><thead><tr><th>Colaborador</th><th>E-mail</th><th>Perfil de acesso</th><th>Status</th><th>Ação</th></tr></thead><tbody>${rows.map(u=>{
+    const self=u.id===CLOUD.session.user.id, admin=u.perfil==='Administrador';
+    const current=['Consulta','Planejamento'].includes(u.perfil)?u.perfil:(u.perfil||'Consulta');
+    const opts=['Consulta','Planejamento'].map(r=>`<option value="${r}"${r===current?' selected':''}>${r}</option>`).join('');
+    return `<tr><td style="padding:9px">${esc(u.nome||'—')}${self?' <span class="mu">(você)</span>':''}</td><td style="padding:9px">${esc(u.email||'—')}</td><td style="padding:9px"><select id="ur_${u.id}" ${self||admin?'disabled':''}>${opts}${!['Consulta','Planejamento'].includes(current)?`<option selected disabled>${esc(current)}</option>`:''}</select></td><td style="padding:9px"><span class="tg" style="background:${u.ativo===false?'var(--r)':'var(--g)'}">${u.ativo===false?'Inativo':'Ativo'}</span></td><td style="padding:9px"><button class="b p" data-user-save="${u.id}" ${self||admin?'disabled':''}>Salvar</button></td></tr>`;
+  }).join('')||'<tr><td colspan="5" style="padding:18px" class="mu">Nenhum usuário encontrado.</td></tr>'}</tbody></table>`;
+}
+async function loadUsers(){
+  if(!isAdminUser()||!CLOUD.sb)return;
+  $('#ul').innerHTML='<div style="padding:18px" class="mu">Carregando usuários…</div>';
+  try{const {data,error}=await CLOUD.sb.from('usuarios').select('id,email,nome,perfil,ativo').order('email');if(error)throw error;USERS_CACHE=data||[];drawUsers()}
+  catch(e){console.error(e);$('#ul').innerHTML=`<div style="padding:18px;color:var(--r)">Não foi possível carregar os usuários: ${esc(e.message||e)}. Verifique a política de leitura da tabela usuarios no Supabase.</div>`}
+}
+async function saveUserAccess(id){
+  if(!isAdminUser())return toast('Apenas o Administrador pode alterar acessos','warn');
+  if(id===CLOUD.session.user.id)return toast('Seu próprio acesso não pode ser alterado por esta tela','warn');
+  const user=USERS_CACHE.find(u=>u.id===id);if(!user||user.perfil==='Administrador')return toast('Este perfil não pode ser alterado por aqui','warn');
+  const role=$(`#ur_${id}`).value;
+  if(!['Consulta','Planejamento'].includes(role))return toast('Perfil inválido','warn');
+  const btn=document.querySelector(`[data-user-save="${id}"]`);if(btn){btn.disabled=true;btn.textContent='Salvando…'}
+  try{const {data,error}=await CLOUD.sb.from('usuarios').update({perfil:role}).eq('id',id).select('id,perfil,ativo').maybeSingle();if(error)throw error;if(!data)throw new Error('Nenhuma alteração foi confirmada pelo banco.');
+    user.perfil=data.perfil;drawUsers();toast('Acesso de '+(user.email||'usuário')+' atualizado com sucesso.','ok');
+  }catch(e){console.error(e);toast('Não foi possível salvar: '+(e.message||e),'err');if(btn){btn.disabled=false;btn.textContent='Salvar'}}
+}
+document.addEventListener('input',e=>{if(e.target.id==='uq')drawUsers()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-user-save]');if(b){saveUserAccess(b.dataset.userSave);return}if(e.target.id==='ur')loadUsers()});
+
 /* ---------- eventos (ignoram o módulo Coca-Cola) ---------- */
 const mine=e=>!e.target.closest('#coca')&&MODE==='geral';
 document.addEventListener('click',e=>{const t=e.target,d=t.dataset;
+if(t.id==='ug'){if(!isAdminUser())return toast('Acesso restrito ao Administrador','warn');if($('#ug').textContent.includes('Voltar')){ $('#ws').style.display=''; $('#ug').textContent='⚙ Gestão de Usuários'; return show() } return usersPage()}
 if(t.id==='nw'){if(MODE==='coca')return ZC.nova();$('#dl').showModal();return}
 if(t.id==='th'){PF.theme=PF.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=PF.theme;savePrefs();return}
 if(d.w){MODE=d.w;return show()}
@@ -381,5 +427,6 @@ fixL();SEQ=R.reduce((m,r)=>Math.max(m,r.n||0),0);
 if(RO){PF.role='Consulta';$('#nw').style.display='none'}
 $('#ro').innerHTML=ROLES.map(r=>`<option${r===PF.role?' selected':''}>${r}</option>`).join('');$('#ro').disabled=!!CLOUD.profile;$('#us').value=PF.user;$('#us').disabled=!!CLOUD.profile;if(PF.theme)document.documentElement.dataset.theme=PF.theme;
 $('#n_marca').innerHTML=Object.entries(MARCAS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('#n_pmo').innerHTML='<option></option>'+(L.pmo||[]).map(x=>`<option>${esc(x)}</option>`).join('');
+$('#ug').style.display=isAdminUser()?'inline-flex':'none';
 show();if(!had&&!RO)sched()}
 boot();
