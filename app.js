@@ -5,6 +5,7 @@ const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 let TODAY=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
 const P=s=>s?new Date(s+'T00:00:00'):null,df=(a,b)=>Math.round((a-b)/864e5),BRd=s=>s?s.split('-').reverse().join('/'):'';
 let MARCAS={BK:'BK',BEF:'BK É Fogo',PLK:'PLK',SBUX:'Starbucks',SBW:'Subway',FZ:'FZ',OUT:'Outras'};
+const BRAND_LOGOS=[{code:"BK",label:"Burger King",src:"assets/burger-king.png"},{code:"SBUX",label:"Starbucks",src:"assets/starbucks.png"},{code:"SBW",label:"Subway",src:"assets/subway.png"},{code:"PLK",label:"Popeyes",src:"assets/popeyes.png"},{code:"BEF",label:"BK Fogo",src:"assets/bk-fogo.png"}];
 const COLS=[['loja','LOJA / SITE','tx'],['cod','CÓD. LOJA','tx'],['marca','MARCA','mc'],['reg','REGIÃO','tx'],['cid','CIDADE','tx'],['uf','UF','tx'],['div','DIVISÃO','tx'],['pmo','STATUS PMO','pmo'],['pipe','PIPELINE','ano'],['anal','ANALISTA ACION.','anal'],['cat','CATEGORIA','cat'],['acao','AÇÃO','tx'],['sp','STATUS PEDIDO','sp'],['emp','EMPRESA','emp'],['valor','VALOR (R$)','nu'],['sr','SR','tx'],['obs','OBSERVAÇÕES','tx'],['pr','Nº PR','tx'],['dpr','DATA PR','dt'],['ped','Nº PEDIDO','tx'],['dped','DATA PEDIDO','dt'],['nota','NOTA (NF)','tx'],['snota','STATUS NOTA','snota'],['inaug','INAUGURAÇÃO','dt'],['iniobra','INÍCIO DE OBRA','dt'],['frete1','FRETE 1','frete'],['frete2','FRETE 2','frete'],['tfrete','TIPO DE FRETE','tfrete'],['frete_prevprod','PREVISÃO PRODUÇÃO','dt'],['frete_produzido','PRODUZIDO','ck'],['frete_coletado','COLETADO EM','dt'],['frete_entregue','ENTREGUE NA LOJA','ck'],['coord','COORD. OBRA','coord'],['aobra','ANALISTA OBRA','aobra']];
 let CUS=[],ORDER=[];
 const ALL=()=>[...COLS,...CUS];
@@ -42,9 +43,9 @@ if(r.sp==='PEDIDO ENVIADO'){if(!r.frete1||DF.includes(r.frete1))return'g';return
 const k=di!==null?di:dn!==null?dn-60:null;return k===null?'n':k<=15?'r':k<=45?'y':'g'}
 const LBL={g:'Dentro do prazo',y:'Atenção',r:'Atrasado',n:'Sem prazo/cancelado'};
 const gv=(r,k)=>k==='ano'?(r.inaug||'').slice(0,4):k==='mes'?(r.inaug||'').slice(0,7):String(r[k]??'');
-const FIL=[['loja','Loja'],['marca','Bandeira'],['sp','Status pedido']];
+const FIL=[['loja','Loja'],['sp','Status pedido']];
 const FIL2=[['aobra','Analista de obra'],['reg','Região'],['uf','Estado'],['cid','Cidade'],['pmo','Status'],['resp','Responsável'],['ano','Ano'],['mes','Mês'],['pipe','Pipeline'],['anal','Analista acion.'],['cat','Categoria'],['emp','Fornecedor'],['snota','Status nota'],['tfrete','Tipo de frete'],['inaug','Inauguração']];
-const FILA=[...FIL,...FIL2];
+const FILA=[...FIL,['marca','Bandeira'],...FIL2];
 const hit=(r,k,v)=>k==='resp'?(r.anal===v||r.aobra===v||r.coord===v):gv(r,k)===v;
 const filt=(rows,F,q)=>{q=(q||'').toLowerCase();return rows.filter(r=>FILA.every(([k])=>!F[k]||hit(r,k,F[k]))&&(!q||[r.loja,r.cod,r.cid,r.cat,r.acao,r.pr,r.ped,r.nota,r.emp].join(' ').toLowerCase().includes(q)))};
 function stores(rows){const m=new Map();rows.forEach(r=>{let a=m.get(r.st);if(!a)m.set(r.st,a=[]);a.push(r)});return m}
@@ -84,7 +85,7 @@ const BF=['sp','emp','anal','snota','tfrete','pmo','frete1','frete2','coord','ao
 function updSel(){updTot();const s=$('#sb');if(!s)return;$('#cn').textContent=filtered().length.toLocaleString('pt-BR')+' linhas · '+SEL.size+' selecionadas';s.innerHTML=SEL.size?`<button class="b" id="dp">⧉ Duplicar (${SEL.size})</button><button class="b" id="dx" style="color:var(--r)">🗑 Excluir (${SEL.size})</button><select id="bk">${BF.map(k=>`<option value="${k}">${ALL().find(c=>c[0]===k)[1]}</option>`).join('')}</select><input id="bv" list="dl_emp" placeholder="Novo valor" style="width:140px"><button class="b p" id="ba">Aplicar</button>`:''}
 let OM=[-1,null];function optsOf(k){if(OM[0]!==DV){OM=[DV,{}]}if(OM[1][k])return OM[1][k];const s=new Set();R.forEach(r=>{if(k==='resp'){[r.anal,r.aobra,r.coord].forEach(x=>x&&s.add(x))}else{const v=gv(r,k);v&&s.add(v)}});return OM[1][k]=[...s].sort()}
 const selH=([k,n])=>`<select data-f="${k}"><option value="">${n}</option>${optsOf(k).map(x=>`<option${x===F[k]?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
-function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Buscar loja, código, cidade, PR, pedido…" value="${esc(Q)}" style="width:260px">${FIL.map(selH).join('')}<button class="b" id="mf">Mais filtros ▾</button><button class="b" id="cf">Limpar</button></div><div class="tb" id="mf2" style="display:none">${FIL2.map(selH).join('')}</div>
+function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Buscar loja, código, cidade, PR, pedido…" value="${esc(Q)}" style="width:260px">${FIL.map(selH).join('')}<div class="brand-logo-filters" role="group" aria-label="Filtrar por bandeira">${BRAND_LOGOS.map(x=>`<button type="button" class="brand-logo-btn ${F.marca===x.code?'active':''}" data-brand-filter="${x.code}" aria-label="Filtrar ${x.label}" title="${x.label}"><img src="${x.src}" alt="${x.label}"></button>`).join('')}</div><button class="b" id="mf">Mais filtros ▾</button><button class="b" id="cf">Limpar</button></div><div class="tb" id="mf2" style="display:none">${FIL2.map(selH).join('')}</div>
 <div class="tb"><span class="mu" id="cn"></span><span style="flex:1"></span><span id="sb" class="tb" style="margin:0"></span><button class="b" data-ex="xlsx">Excel</button><button class="b" data-ex="csv">CSV</button><button class="b" data-ex="pdf">PDF</button></div>
 <datalist id="dl_emp">${(L.emp||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="w" id="vw">${headH()}</div><div id="tt" class="c"></div>${R.length?'':'<p class="mu">Nenhuma loja cadastrada ainda.</p>'}<div class="control-bottom-actions"><div><strong>Cadastro pontual</strong><span>Inclua uma loja individualmente, sem importar uma planilha.</span></div><button class="b p" id="nw-bottom">＋ Nova Loja</button></div>`;WIN=[-1,-1];paint(true);updSel();$('#vw').addEventListener('scroll',()=>{if(!$('#vw').r){$('#vw').r=1;requestAnimationFrame(()=>{$('#vw').r=0;paint()})}})}
 /* ---------- controle de frete ---------- */
@@ -277,6 +278,10 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ---------- eventos (ignoram o módulo Coca-Cola) ---------- */
 const mine=e=>!e.target.closest('#coca')&&MODE==='geral';
+document.addEventListener('click',e=>{
+const brand=e.target.closest&&e.target.closest('[data-brand-filter]');
+if(brand&&mine(e)){const code=brand.dataset.brandFilter;F.marca=F.marca===code?'':code;FV++;return showTab()}
+});
 document.addEventListener('click',e=>{const t=e.target,d=t.dataset;
 if(t.id==='ug'){if(!isAdminUser())return toast('Acesso restrito ao Administrador','warn');if($('#ug').textContent.includes('Voltar')){ $('#ws').style.display=''; $('#ug').textContent='⚙ Gestão de Usuários'; return show() } return usersPage()}
 if(t.id==='nw'||t.id==='nw-bottom'){if(MODE==='coca')return ZC.nova();$('#dl').showModal();return}

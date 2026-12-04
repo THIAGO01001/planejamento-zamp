@@ -159,3 +159,13 @@ textarea{width:100%;height:170px;background:var(--sf);border:1px solid var(--bd)
  #gb .control-bottom-actions{align-items:flex-start; flex-direction:column}
  #gb .control-bottom-actions button{width:100%}
 }
+
+/* Brand logo filters — compact corporate selector */
+#gb .brand-logo-filters{display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:4px}
+#gb .brand-logo-btn{width:48px;height:42px;padding:4px 6px;display:flex;align-items:center;justify-content:center;
+  border:1px solid #e2e8f0;border-radius:10px;background:#fff;cursor:pointer;transition:all .16s ease}
+#gb .brand-logo-btn img{display:block;max-width:100%;max-height:32px;object-fit:contain}
+#gb .brand-logo-btn:hover{border-color:#a5b4fc;box-shadow:0 2px 8px rgba(30,41,59,.10);transform:translateY(-1px)}
+#gb .brand-logo-btn.active{border:2px solid #4f46e5;background:#eef2ff;box-shadow:0 0 0 2px rgba(79,70,229,.10)}
+@media(max-width:900px){#gb .brand-logo-filters{order:3;width:100%;justify-content:flex-start;margin:4px 0 0}}
+@media(max-width:520px){#gb .brand-logo-btn{width:44px;height:40px}}
