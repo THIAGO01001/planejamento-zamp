@@ -89,9 +89,39 @@ function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Bu
 <datalist id="dl_emp">${(L.emp||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="w" id="vw">${headH()}</div><div id="tt" class="c"></div>${R.length?'':'<p class="mu">Nenhuma loja ainda: use + Nova Loja ou 📥 Importar Excel.</p>'}`;WIN=[-1,-1];paint(true);updSel();$('#vw').addEventListener('scroll',()=>{if(!$('#vw').r){$('#vw').r=1;requestAnimationFrame(()=>{$('#vw').r=0;paint()})}})}
 /* ---------- controle de frete ---------- */
 let FREIGHT_FILTER={marca:'',loja:'',status:''}, FREIGHT_Q='';
+const FREIGHT_SCOPE=[
+ ['AR CONDICIONADO','AR CONDICIONADO','THIAGO'],
+ ['CÂMARA FRIA','CÂMARA FRIA','THIAGO'],
+ ['COIFA','COIFA','THIAGO'],
+ ['BOILER','BOILER/ AQUECEDOR/ BOMBAS','JÚLIA'],
+ ['DAMPER','DAMPER','THIAGO'],
+ ['EXAUSTOR','EXAUSTÃO','THIAGO'],
+ ['QUADROS ELÉTRICOS','QUADROS','THIAGO'],
+ ['COMUNICAÇÃO VISUAL','COMUNICAÇÃO VISUAL','JÚLIA'],
+ ['COROA','COROA','JÚLIA'],
+ ['LUMINÁRIAS','LUMINÁRIAS','THIAGO'],
+ ['LUMINÁRIAS','POSTES','THIAGO'],
+ ['MÓVEIS/UTENSÍLIOS','MOBILIÁRIO - TERSETEC','JÚLIA'],
+ ['PIT STOP','PITSTOP','JÚLIA'],
+ ['SISTEMA TREINNAR','TREINNAR','JÚLIA'],
+ ['PRE OP','MAT. ESCRITÓRIO','JÚLIA'],
+ ['PRE OP','MATERIAL DE ESCRITÓRIO','JÚLIA'],
+ ['PRE OP','MAT. LIMPEZA','JÚLIA'],
+ ['PRE OP','MATERIAL DE LIMPEZA','JÚLIA'],
+ ['PRE OP','EPI','JÚLIA'],
+ ['PRE OP','EPIS','JÚLIA'],
+ ['FRETE','FRETE MATEC','JÚLIA'],
+ ['FRETE','COTLOG','JÚLIA'],
+ ['FRETE','PLATLOG','JÚLIA']
+];
+const freightKey=(cat,acao)=>NH(cat)+'|'+NH(acao);
+const FREIGHT_SCOPE_MAP=new Map(FREIGHT_SCOPE.map(([cat,acao,owner])=>[freightKey(cat,acao),owner]));
+const freightOwner=r=>FREIGHT_SCOPE_MAP.get(freightKey(r.cat,r.acao))||'—';
+const inFreightScope=r=>FREIGHT_SCOPE_MAP.has(freightKey(r.cat,r.acao));
 function freightRows(){
  const q=FREIGHT_Q.trim().toLocaleLowerCase('pt-BR');
  return R.filter(r=>
+  inFreightScope(r)&&
   (!FREIGHT_FILTER.marca||r.marca===FREIGHT_FILTER.marca)&&
   (!FREIGHT_FILTER.loja||String(r.loja||'').toLocaleLowerCase('pt-BR').includes(FREIGHT_FILTER.loja.toLocaleLowerCase('pt-BR')))&&
   (!FREIGHT_FILTER.status||r.sp===FREIGHT_FILTER.status)&&
@@ -99,10 +129,10 @@ function freightRows(){
  ).sort((a,b)=>(a.loja||'').localeCompare(b.loja||'','pt-BR')||(a.cat||'').localeCompare(b.cat||'','pt-BR')||(a.acao||'').localeCompare(b.acao||'','pt-BR'));
 }
 function freightPage(){
- const rows=freightRows(), brands=[...new Set(R.map(r=>r.marca).filter(Boolean))].sort(), shops=[...new Set(R.map(r=>r.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const rows=freightRows(), scopeRows=R.filter(inFreightScope), brands=[...new Set(scopeRows.map(r=>r.marca).filter(Boolean))].sort(), shops=[...new Set(scopeRows.map(r=>r.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const edit=!RO&&can(PF.role,'frete_prevprod');
  const done=rows.filter(r=>r.frete_entregue).length, produced=rows.filter(r=>r.frete_produzido).length;
- const statusOpts=[...new Set(R.map(r=>r.sp).filter(Boolean))].sort();
+ const statusOpts=[...new Set(scopeRows.map(r=>r.sp).filter(Boolean))].sort();
  const dateInput=(r,k,label)=>`<input aria-label="${label}" type="date" data-fr-id="${r.id}" data-fr-k="${k}" value="${esc(r[k]||'')}" ${edit?'':'disabled'}>`;
  const checkInput=(r,k,label)=>`<label class="fr-check" title="${label}"><input type="checkbox" data-fr-id="${r.id}" data-fr-k="${k}" ${r[k]?'checked':''} ${edit?'':'disabled'}><span></span></label>`;
  return `<section class="freight-page">
@@ -116,10 +146,11 @@ function freightPage(){
   <button class="b" id="fr-clear">Limpar filtros</button>
  </div>
  <div class="fr-table-wrap"><table class="fr-table"><thead><tr>
- <th>Loja / bandeira</th><th>Equipamento / item</th><th>Status do pedido</th><th>Nº pedido</th><th>NF PRODUTO</th><th>Previsão de produção</th><th>Produzido</th><th>Coletado em</th><th>Previsão de frete (Frete 1)</th><th>Entregue na loja</th>
+ <th>Loja / bandeira</th><th>Equipamento / item</th><th>Responsável</th><th>Status do pedido</th><th>Nº pedido</th><th>NF PRODUTO</th><th>Previsão de produção</th><th>Produzido</th><th>Coletado em</th><th>Previsão de frete (Frete 1)</th><th>Entregue na loja</th>
  </tr></thead><tbody>${rows.map(r=>`<tr>
  <td class="fr-shop"><b>${esc(r.loja||'—')}</b><span>${esc(MARCAS[r.marca]||r.marca||'—')}${r.cod?' · '+esc(r.cod):''}</span></td>
  <td class="fr-equipment"><b>${esc(r.cat||'—')}</b><span>${esc(r.acao||'')}</span></td>
+ <td class="fr-owner">${esc(freightOwner(r))}</td>
  <td><span class="fr-status ${r.sp==='PEDIDO ENVIADO'?'is-done':r.sp?'is-pending':'is-empty'}">${esc(r.sp||'Sem status')}</span></td>
  <td class="fr-order">${esc(r.ped||'—')}</td>
  <td class="fr-nf">${r.nfa&&r.nfa.path?`<button class="b fr-nf-link" data-nfd="${esc(r.nfa.path)}" data-nfn="${esc(r.nfa.n||'NF produto')}" title="Abrir / baixar NF do produto">📎 ${esc(r.nfa.n||'Ver NF')}</button>`:`<span class="fr-nf-pending">Aguardando NF</span>`}</td>
@@ -128,7 +159,7 @@ function freightPage(){
  <td>${dateInput(r,'frete_coletado','Data da coleta')}</td>
  <td><span class="fr-frete1">${esc(r.frete1||'—')}</span></td>
  <td class="fr-center">${checkInput(r,'frete_entregue','Entregue na loja')}</td>
- </tr>`).join('')||`<tr><td colspan="10" class="fr-empty">Nenhum item encontrado para os filtros selecionados.</td></tr>`}</tbody></table></div>
+ </tr>`).join('')||`<tr><td colspan="11" class="fr-empty">Nenhum item encontrado para os filtros selecionados.</td></tr>`}</tbody></table></div>
  <p class="fr-note">O status do pedido, o número do pedido, a loja, a bandeira e o Frete 1 são puxados automaticamente do Controle. As datas e confirmações desta aba são salvas no mesmo registro e também aparecem nas colunas correspondentes do Controle.</p>
  </section>`;
 }
