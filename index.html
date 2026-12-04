@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PLANEJAMENTO ZAMP – Controle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏗️%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header><span class="lg">PLANEJAMENTO ZAMP</span><div class="seg" id="ws"></div><span style="flex:1"></span><span class="mu" id="sv"></span><span class="mu" id="on" title=""></span><span class="mu" id="sy"></span><button class="b" id="au">👤 Entrar</button><select id="ro" title="Perfil de acesso (demonstração)"></select><input id="us" style="width:110px" title="Usuário"><button class="b" id="th" title="Modo claro/escuro">◐</button><button class="b p" id="nw">+ Nova Loja</button></header>
+<main id="mn"></main><div id="tw"></div>
+<dialog id="dl"><h3 style="margin:0 0 6px">Nova loja</h3><label>Nome da loja</label><input id="n_nome"><label>Código da loja / BKN</label><input id="n_cod"><label>Bandeira</label><select id="n_marca"></select><label>Cidade / UF</label><div style="display:flex;gap:6px"><input id="n_cid"><input id="n_uf" style="width:70px"></div><label>Inauguração</label><input type="date" id="n_inaug"><label>Início de obra</label><input type="date" id="n_ini"><label>Status PMO</label><select id="n_pmo"></select><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="b" id="n_x">Cancelar</button><button class="b p" id="n_ok">Criar loja e linhas</button></div></dialog>
+<dialog id="dc"><h3 style="margin:0 0 6px">Nova coluna</h3><label>Nome da coluna</label><input id="c_nome"><label>Tipo</label><select id="c_tipo"><option value="tx">Texto</option><option value="dt">Data</option><option value="nu">Número</option><option value="ls">Lista suspensa</option></select><label>Opções da lista (uma por linha)</label><textarea id="c_ops" style="height:90px"></textarea><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="b" id="c_x">Cancelar</button><button class="b p" id="c_ok">Criar coluna</button></div></dialog>
+<dialog id="cf2"><p id="cf_m"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="b" id="cf_x">Cancelar</button><button class="b p" id="cf_ok">Confirmar</button></div></dialog>
+<dialog id="ip"><h3 id="ip_t" style="margin:0 0 10px">Importando…</h3><div style="height:12px;background:var(--bg);border:1px solid var(--bd);border-radius:99px;overflow:hidden"><div id="ip_b" style="height:100%;width:0;background:var(--ac);transition:width .15s"></div></div><p id="ip_x" class="mu"></p><div style="text-align:right"><button class="b p" id="ip_ok" disabled>Fechar</button></div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

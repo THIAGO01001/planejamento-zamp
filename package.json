@@ -1,0 +1,11 @@
+{
+  "name": "zamp-planejamento",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ZAMP — controle colaborativo de lojas (Vercel + Supabase)",
+  "scripts": {
+    "build": "node build.js",
+    "dev": "node build.js && npx --yes serve dist -l 3000"
+  },
+  "engines": { "node": ">=18" }
+}
