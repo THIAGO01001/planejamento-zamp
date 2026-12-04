@@ -91,11 +91,28 @@ function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Bu
 const cnt=(a,f)=>a.reduce((o,r)=>{const k=f(r)||'(vazio)';o[k]=(o[k]||0)+1;return o},{});
 const bars=o=>{const m=Math.max(1,...Object.values(o));return Object.entries(o).map(([k,v])=>`<div class="bar"><em title="${esc(k)}">${esc(k)}</em><u style="width:${v/m*100}%;min-width:3px"></u>${v.toLocaleString('pt-BR')}</div>`).join('')||'<span class="mu">Sem dados</span>'};
 const money=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
-function dash(){const K=kpis(R),one=[...stores(R).values()].map(a=>a[0]),mon={};R.forEach(r=>{if(r.sp==='CANCELADO'||!r.valor)return;const m=(r.dped||r.inaug||'sem data').slice(0,7);mon[m]=(mon[m]||0)+Number(r.valor)});
-const im=cnt(one.filter(r=>r.inaug),r=>r.inaug.slice(0,7));let a=0;const ev=Object.fromEntries(Object.entries(im).sort().map(([k,v])=>[k,a+=v]));
-const cards=[['Total de lojas',K.lojas,1],['Inauguradas',K.inaug],['Em implantação',K.impl],['Atrasadas',K.atr,1],['Inaugurações do mês',K.mes],['BK (inclui BK É Fogo)',K.BK],['PLK',K.PLK],['FZ',K.FZ],['Subway',K.SBW],['Pedidos pendentes',K.pedP],['Notas pendentes',K.notaP],['Investimento total',money(K.inv)]];
-const prox=one.filter(r=>r.inaug&&df(P(r.inaug),TODAY)>=0).sort((x,y)=>x.inaug.localeCompare(y.inaug)).slice(0,6);
-return`<div class="k">${cards.map(c=>`<div class="c${c[2]?' a':''}"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('')}</div><div class="gr"><div class="c"><h3>Pipeline por status do pedido</h3>${bars(cnt(R,r=>r.sp))}</div><div class="c"><h3>Lojas por bandeira</h3>${bars(cnt(one,r=>MARCAS[r.marca]))}</div><div class="c"><h3>Pipeline por analista</h3>${bars(cnt(R,r=>r.anal))}</div><div class="c"><h3>Valor investido por mês</h3>${bars(Object.fromEntries(Object.entries(mon).sort().map(([k,v])=>[k,Math.round(v)])))}</div><div class="c"><h3>Evolução de inaugurações (acum.)</h3>${bars(ev)}</div><div class="c"><h3>Próximas inaugurações</h3>${prox.map(r=>`<div class="bar"><b class="dt" style="width:80px">${BRd(r.inaug)}</b>${esc(r.loja)}</div>`).join('')||'<span class="mu">Nenhuma</span>'}</div></div>`}
+let DASH_FILTER={marca:'',loja:''};
+function dash(){
+ const grouped=[...stores(R).values()];
+ const brands=[...new Set(grouped.map(a=>a[0].marca).filter(Boolean))].sort();
+ const allNames=[...new Set(grouped.map(a=>a[0].loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const selected=grouped.filter(a=>(!DASH_FILTER.marca||a[0].marca===DASH_FILTER.marca)&&(!DASH_FILTER.loja||(a[0].loja||'').toLocaleLowerCase('pt-BR').includes(DASH_FILTER.loja.toLocaleLowerCase('pt-BR'))));
+ const equipment=[...new Set(R.map(r=>(r.acao||r.cat||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const rows=selected.map(items=>({meta:items[0],items})).sort((a,b)=>(a.meta.loja||'').localeCompare(b.meta.loja||'','pt-BR'));
+ const statusClass=v=>{const s=String(v||'').toUpperCase();if(!s)return'empty';if(s==='CANCELADO')return'cancel';if(s==='PEDIDO ENVIADO')return'done';if(s==='CRIAR PR'||s==='ORÇAMENTO'||s==='SOURCING')return'pending';if(s.includes('APROVA'))return'warning';if(s==='ANDAMENTO'||s==='PR EM COMPOSIÇÃO'||s==='REQUISITADO')return'progress';return'neutral'};
+ const cell=items=>{if(!items.length)return'<div class="zcell-empty">—</div>';return items.map(r=>`<div class="zcell ${statusClass(r.sp)}"><strong>${esc(r.sp||'Sem status')}</strong>${r.ped?`<span class="zorder">Pedido: ${esc(r.ped)}</span>`:''}${r.pr?`<span class="zpr">PR: ${esc(r.pr)}</span>`:''}${r.emp?`<span class="zvendor">${esc(r.emp)}</span>`:''}</div>`).join('')};
+ const flat=selected.flat(),withOrder=flat.filter(r=>String(r.ped||'').trim()).length;
+ const statCounts=cnt(flat,r=>r.sp||'Sem status');
+ const cards=[['Lojas exibidas',selected.length],['Equipamentos / ações',equipment.length],['Com número de pedido',withOrder],['Registros no controle',flat.length]];
+ return `<section class="zbi">
+ <div class="zbi-head"><div><span class="zbi-kicker">ZAMP · VISÃO EXECUTIVA</span><h2>Painel de acompanhamento das lojas</h2><p>Visão consolidada e vinculada ao Controle Geral. Para alterar informações, utilize a aba Controle.</p></div><div class="zbi-live"><i></i> Base sincronizada</div></div>
+ <div class="zbi-filters"><label>Bandeira<select data-dashf="marca"><option value="">Todas as bandeiras</option>${brands.map(x=>`<option value="${esc(x)}"${DASH_FILTER.marca===x?' selected':''}>${esc(MARCAS[x]||x)}</option>`).join('')}</select></label><label>Nome da loja<input data-dashf="loja" placeholder="Buscar loja..." value="${esc(DASH_FILTER.loja)}" list="zbi-store-list"><datalist id="zbi-store-list">${allNames.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label><button class="b" id="zbi-clear">Limpar filtros</button><span class="zbi-result">${selected.length} lojas encontradas</span></div>
+ <div class="zbi-kpis">${cards.map(c=>`<div class="zbi-kpi"><span>${c[0]}</span><b>${c[1].toLocaleString('pt-BR')}</b></div>`).join('')}</div>
+ <div class="zbi-legend"><b>Status do controle</b>${Object.entries(statCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span><i class="zleg ${statusClass(k)}"></i>${esc(k)} <strong>${v}</strong></span>`).join('')}</div>
+ <div class="zbi-table-wrap"><table class="zbi-table"><thead><tr><th class="zbi-store-col">LOJA / BANDEIRA</th>${equipment.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(({meta,items})=>`<tr><th class="zbi-store-col"><b>${esc(meta.loja||'Loja sem nome')}</b><span>${esc(MARCAS[meta.marca]||meta.marca||'Bandeira não informada')}${meta.cod?' · '+esc(meta.cod):''}</span></th>${equipment.map(eq=>`<td>${cell(items.filter(r=>(r.acao||r.cat||'').trim()===eq))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${equipment.length+1}" class="zbi-no-data">Nenhuma loja encontrada para os filtros selecionados.</td></tr>`}</tbody></table></div>
+ <div class="zbi-foot">As células exibem o status registrado no Controle Geral e, quando disponíveis, os números do pedido e da PR. O Dashboard é somente para consulta.</div>
+ </section>`;
+}
 function admin(){const ad=PF.role==='Administrador',nm={sp:'STATUS PEDIDO',coord:'COORDENADOR DE OBRA',aobra:'ANALISTA DE OBRA',anal:'ANALISTA DE ACIONAMENTO',snota:'NOTA',emp:'FORNECEDORES',tfrete:'TIPO DE FRETE',cat:'CATEGORIA',frete:'FRETE',pmo:'STATUS PMO',ano:'ANO'};CUS.forEach(c=>{if(L[c[2]])nm[c[2]]=c[1]});
 return`<h2>Listas parametrizáveis ${ad?'':'<span class="mu">(somente o Administrador edita)</span>'}</h2><div class="gr">${Object.keys(nm).map(k=>`<div class="c"><h3>${nm[k]} (${(L[k]||[]).length})</h3><textarea data-l="${k}"${ad?'':' disabled'}>${esc((L[k]||[]).join('\n'))}</textarea></div>`).join('')}</div>
 <h2 style="margin-top:18px">Templates por bandeira <span class="mu">(CATEGORIA | AÇÃO | ANALISTA, um por linha)</span></h2><div class="gr">${Object.keys(MARCAS).filter(k=>k!=='OUT').map(k=>`<div class="c"><h3>${esc(MARCAS[k])} (${(getTpl(k)||[]).length} linhas)</h3><textarea data-tp="${k}"${ad?'':' disabled'}>${esc((getTpl(k)||[]).map(x=>x.join(' | ')).join('\n'))}</textarea></div>`).join('')}<div class="c"><h3>Nova bandeira</h3><input id="nb_c" placeholder="Código (ex.: ABC)"> <input id="nb_n" placeholder="Nome"> <button class="b p" id="nb_ok"${ad?'':' disabled'}>Adicionar</button></div></div>
@@ -186,6 +203,7 @@ if(R.some(r=>(cod&&NH(r.cod)===NH(cod))||(nn(r.loja)===nn(nome)&&r.marca===marca
 const id='S'+Date.now().toString(36),rs=newRows({nome,cod,marca,cid:$('#n_cid').value,uf:$('#n_uf').value,inaug:$('#n_inaug').value,iniobra:$('#n_ini').value,pmo:$('#n_pmo').value},id);rs.forEach(r=>{r.n=++SEQ;R.push(r);RM.set(r.id,r);dirty.add(r.id)});
 H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:nome,c:'(loja)',k:'criação',a:'',b:rs.length+' linhas'});$('#dl').close();F={loja:nome};TAB='ctrl';rebuild();sched();return toast(getTpl(marca)?rs.length+' linhas criadas pelo template '+MARCAS[marca]:'Sem template para '+MARCAS[marca]+': criada 1 linha em branco. Defina o template em Listas & templates.')}
 if(!mine(e))return;
+if(t.id==='zbi-clear'){DASH_FILTER={marca:'',loja:''};return showTab()}
 if(d.t){TAB=d.t;return showTab()}if(d.ex)return exp(d.ex);
 if(t.id==='imb')return $('#imf').click();
 if(t.id==='mf'){const m=$('#mf2');m.style.display=m.style.display==='none'?'flex':'none';return}
@@ -203,6 +221,7 @@ if(t.id==='nb_ok'){const c=$('#nb_c').value.trim().toUpperCase(),n=$('#nb_n').va
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 if(t.id==='ro'){PF.role=t.value;savePrefs();if(MODE==='geral'&&TAB==='ctrl')paint(true);return}if(t.id==='us'){PF.user=t.value||'Usuário';savePrefs();return}
 if(!mine(e))return;
+if(d.dashf){DASH_FILTER[d.dashf]=t.value.trim();return showTab()}
 if(t.id==='imf'&&t.files[0]){doImport(t.files[0]);t.value='';return}
 if(d.f){F[d.f]=t.value;FV++;$('#vw').scrollTop=0;paint(true);return updSel()}
 if(t.classList.contains('sc')){tgl(SEL,d.i,t.checked);return updSel()}
@@ -210,7 +229,7 @@ if(t.id==='sa'){filtered().forEach(r=>tgl(SEL,r.id,t.checked));paint(true);retur
 if(d.k){const r=RM.get(d.i);if(!r)return;const x=chg(r,d.k,t.value,PF.role,PF.user);if(x){toast(x,'warn');t.value=disp(r,d.k);return}touch(r);t.value=disp(r,d.k);if(d.k==='cat')autoAnal(r);if(d.k==='valor')updTot();const tr=t.closest('tr');if(tr){const l=light(r);tr.querySelector('.d').className='d '+l;if(d.k==='sp'){const c=SPC[r.sp];t.style.cssText=c?`background:${c}!important;border-radius:6px;font-weight:600`:''}}return}
 if(d.l){if(PF.role!=='Administrador')return;const o=L[d.l].length;L[d.l]=[...new Set(t.value.split('\n').map(x=>x.trim()).filter(Boolean))];H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(lista)',c:d.l,k:'itens',a:o,b:L[d.l].length});DV++;sched();return toast('Lista atualizada')}
 if(d.tp){if(PF.role!=='Administrador')return;const ln=t.value.split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>x[0]||x[1]).map(x=>[x[0]||'',x[1]||'',(x[2]||'').toUpperCase()]);if(ln.length)TPLO[d.tp]=ln;else delete TPLO[d.tp];H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(template)',c:MARCAS[d.tp],k:'linhas',a:'',b:ln.length});sched();return toast('Template '+MARCAS[d.tp]+' salvo: vale para as próximas lojas')}});
-document.addEventListener('input',e=>{if(e.target.id==='q'&&mine(e)){clearTimeout(e.target.h);e.target.h=setTimeout(()=>{Q=e.target.value;FV++;$('#vw').scrollTop=0;paint(true);updSel()},140)}});
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.dashf==='loja'&&mine(e)){const el=e.target;clearTimeout(el._dashTimer);el._dashTimer=setTimeout(()=>{DASH_FILTER.loja=el.value.trim();showTab()},350);return}if(e.target.id==='q'&&mine(e)){clearTimeout(e.target.h);e.target.h=setTimeout(()=>{Q=e.target.value;FV++;$('#vw').scrollTop=0;paint(true);updSel()},140)}});
 let DG=null;
 document.addEventListener('dragstart',e=>{const th=e.target.closest&&e.target.closest('th[data-th]');if(th){DG=th.dataset.th;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',DG)}});
 document.addEventListener('dragover',e=>{if(DG&&e.target.closest('th[data-th]'))e.preventDefault()});
