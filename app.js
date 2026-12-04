@@ -21,7 +21,7 @@ if(t==='mc'&&!MARCAS[v])return'Bandeira inválida';
 const o=r[k]??'';if(o===v)return'';r[k]=v;H.unshift({t:new Date().toLocaleString('pt-BR'),u:us,l:r.loja,c:(r.cat||'')+' / '+(r.acao||''),k:ALL().find(c=>c[0]===k)[1],a:o,b:v});if(H.length>3000)H.length=3000;return''}
 const getTpl=b=>TPLO[b]||DATA.tpl[b];
 function newRows(s,id){const t=getTpl(s.marca)||[['','','']];return t.map((x,i)=>({id:id+'_'+i,st:id,loja:s.nome,cod:s.cod||'',marca:s.marca,reg:s.reg||'',cid:s.cid||'',uf:s.uf||'',div:s.div||'',pmo:s.pmo||'',pipe:s.inaug?s.inaug.slice(0,4):'',anal:x[2],cat:x[0],acao:x[1],sp:'',emp:'',valor:'',sr:'',obs:'',pr:'',dpr:'',ped:'',dped:'',nota:'',snota:'',inaug:s.inaug||'',iniobra:s.iniobra||'',frete1:'',frete2:'',tfrete:'',frete_prevprod:'',frete_produzido:false,frete_coletado:'',frete_prevdata:'',frete_entregue:false,coord:s.coord||'',aobra:s.aobra||'',...(s.x||{})}))}
-const nn=x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const nn=x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,'');const isFZStore=x=>/^FZ/.test(String(x||'').trim().toUpperCase());
 const NH=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function dupRows(rows,ids){const out=[];let c=0;rows.forEach(r=>{out.push(r);if(ids.has(r.id))out.push({...r,id:r.id+'c'+Math.random().toString(36).slice(2,7),n:r.n+(++c)*1e-6})});return out}
 const tgl=(S,id,c)=>{c?S.add(id):S.delete(id);return S.has(id)};
@@ -74,7 +74,7 @@ if(k==='nota'){const f=r.nfa,ed=can(ro,k);return`<div style="display:flex;align-
 if(t==='emp')return`<input ${a} list="dl_emp" value="${esc(v)}">`;if(t==='dt')return`<input type="date" ${a} value="${v}">`;if(t==='ck')return`<input type="checkbox" ${a} ${v?'checked':''} style="width:16px;height:16px;accent-color:var(--g)">`;if(t==='tx'||t==='nu')return`<input ${a} value="${esc(disp(r,k))}">`;
 const o=t==='mc'?Object.keys(MARCAS):(L[t]||[]).map(String);if(v&&!o.includes(String(v)))o.push(String(v));return`<select ${a}><option value=""></option>${o.map(x=>`<option value="${esc(x)}"${x===String(v)?' selected':''}>${esc(t==='mc'?MARCAS[x]:x)}</option>`).join('')}</select>`}
 const rowH=(r,cs,ro)=>{const l=light(r);return`<tr data-id="${r.id}"><td style="width:34px;text-align:center"><input type="checkbox" class="sc" data-i="${r.id}"${SEL.has(r.id)?' checked':''}></td><td title="${LBL[l]}"><i class="d ${l}"></i></td>${cs.map(c=>`<td>${cellH(r,c,ro)}</td>`).join('')}<td></td></tr>`};
-function filtered(){const k=JSON.stringify([F,Q,FV]);if(k!==FK){FR=filt(R,F,Q);FK=k}return FR}
+function filtered(){const k=JSON.stringify([F,Q,FV]);if(k!==FK){FR=filt(R,F,Q).filter(r=>!isFZStore(r.loja));FK=k}return FR}
 function paint(force,all){const w=$('#vw'),tb=$('#tb');if(!w||!tb)return;const rows=filtered(),n=rows.length;let s=0,e=n;if(!all){const vh=w.clientHeight||600;s=Math.max(0,Math.floor(w.scrollTop/RH)-8);e=Math.min(n,s+Math.ceil(vh/RH)+16)}else e=Math.min(n,3000);
 if(!force&&!all&&s===WIN[0]&&e===WIN[1])return;WIN=[s,e];const a=document.activeElement,f=a&&a.dataset&&a.dataset.k?[a.dataset.i,a.dataset.k]:null,cs=cols(),ro=PF.role;
 tb.innerHTML=(s?`<tr style="height:${s*RH}px"><td colspan="99"></td></tr>`:'')+rows.slice(s,e).map(r=>rowH(r,cs,ro)).join('')+(!all&&e<n?`<tr style="height:${(n-e)*RH}px"><td colspan="99"></td></tr>`:'');
@@ -500,7 +500,7 @@ rows.forEach(o=>{const g=k=>mp[k]&&o[mp[k]]!=null?String(o[mp[k]]).trim():'',d=k
 const b={bkn,nome,marca:normBrand(g('marca'),nome),fr:g('fr'),cnpj:g('cnpj'),ie:g('ie'),cid:g('cid'),uf:g('uf'),div:g('div'),reg:g('reg'),inaug:d('inaug'),iniobra:d('iniobra'),pmo:g('pmo').toUpperCase(),x:{}};
 ex.forEach(h=>{const v=o[h];if(v===''||v==null)return;const k='m_'+NH(h).slice(0,24),dt=isD(v);if(!BM.some(m=>m[0]===k))BM.push([k,h,dt?'d':'t']);b.x[k]=dt?toISO(v):String(v)});
 const i=BL.findIndex(x=>(bkn&&x.bkn===bkn)||nn(x.nome)===nn(nome));if(i<0){BL.push(b);nw++}else{const a=BL[i];for(const k in b)if(k!=='x'&&b[k])a[k]=b[k];Object.assign(a.x,b.x);up++}got.push(b)});
-const G=feedGeral(got),C=ZC.feed(got);H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(base de lojas)',c:f.name,k:'importação',a:'',b:nw+' novas / '+up+' atualizadas'});sched();
+const acionaveis=got.filter(b=>!isFZStore(b.nome));const G=feedGeral(acionaveis),C=ZC.feed(got);H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(base de lojas)',c:f.name,k:'importação',a:'',b:nw+' novas / '+up+' atualizadas'});sched();
 if(MODE==='base')$('#mn').innerHTML=baseView();toast(`Base: ${nw} novas, ${up} atualizadas. Controle Geral: ${G[0]} criadas, ${G[1]} atualizadas. Coca-Cola: ${C[0]} criadas, ${C[1]} atualizadas.`)}catch(e){console.error(e);toast('Erro ao processar o arquivo da base','err')}}
 function feedGeral(A){let n=0,u=0;[['x_cnpj','CNPJ'],['x_ie','Inscrição Estadual']].forEach(([k,l])=>{if(!ALL().some(c=>c[0]===k))CUS.push([k,l,'tx'])});
 const byCod=new Map(),byName=new Map(),ST=stores(R);ST.forEach((a,id)=>{const r=a[0];if(r.cod)byCod.set(NH(r.cod),id);byName.set(nn(r.loja)+'|'+r.marca,id)});
