@@ -27,5 +27,5 @@ fs.writeFileSync(path.join(root, 'config.js'), 'window.APP_CONFIG = ' + JSON.str
 const dist = path.join(root, 'dist');
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
-['index.html', 'styles.css', 'app.js', 'cloud.js', 'config.js'].forEach(f => fs.copyFileSync(path.join(root, f), path.join(dist, f)));
+['index.html', 'styles.css', 'app.js', 'cloud.js', 'config.js', 'senha.html'].forEach(f => fs.copyFileSync(path.join(root, f), path.join(dist, f)));
 console.log('Build ok: dist/ gerado (REQUIRE_AUTH=' + cfg.REQUIRE_AUTH + ', ANON_READONLY=' + cfg.ANON_READONLY + ')');

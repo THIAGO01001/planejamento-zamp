@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Senha | Planejamento ZAMP</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f4f6f8;color:#202832;font:15px Arial,sans-serif}
+    main{width:min(100%,430px);background:#fff;border:1px solid #e1e5e9;border-radius:14px;padding:28px;box-shadow:0 10px 35px #182b3b12}
+    h1{font-size:22px;margin:0 0 8px}p{color:#687581;line-height:1.5;margin:0 0 20px}label{display:block;font-weight:600;margin:14px 0 6px}input{width:100%;padding:12px;border:1px solid #cbd3da;border-radius:8px;font-size:15px}button{width:100%;border:0;border-radius:8px;background:#ef7d22;color:#fff;padding:13px;font-weight:700;font-size:15px;margin-top:18px;cursor:pointer}button:disabled{opacity:.6;cursor:wait}.msg{margin-top:14px;font-size:13px;min-height:20px}.back{display:block;margin-top:18px;text-align:center;color:#596b7b;text-decoration:none;font-size:13px}.hint{font-size:12px;color:#78838c;margin-top:8px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Recuperar ou alterar senha</h1>
+  <p>Use seu e-mail corporativo ZAMP para receber um link seguro de recuperação ou defina uma nova senha caso tenha acessado por esse link.</p>
+  <section id="request">
+    <label for="email">E-mail corporativo</label><input id="email" type="email" autocomplete="email" placeholder="nome@zamp.com.br">
+    <button id="send">Enviar link de recuperação</button>
+    <div class="hint">O link será enviado para o e-mail cadastrado e retornará a esta página.</div>
+  </section>
+  <section id="change" hidden>
+    <label for="password">Nova senha</label><input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo de 8 caracteres">
+    <label for="confirm">Confirmar nova senha</label><input id="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Digite novamente">
+    <button id="save">Salvar nova senha</button>
+  </section>
+  <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  <a class="back" href="/">Voltar ao Planejamento ZAMP</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/config.js"></script>
+<script>
+(() => {
+  const cfg=window.APP_CONFIG||{}, msg=document.getElementById('msg');
+  const say=(t,ok=false)=>{msg.textContent=t;msg.style.color=ok?'#18794e':'#b42318'};
+  if(!window.supabase||!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY){say('Serviço de autenticação não configurado.');return}
+  const sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const email=document.getElementById('email'), request=document.getElementById('request'), change=document.getElementById('change');
+  const recovery=location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('mode')==='recovery';
+  if(recovery){request.hidden=true;change.hidden=false;say('Defina sua nova senha abaixo.',true)}
+  document.getElementById('send').onclick=async()=>{
+    const e=email.value.trim().toLowerCase();
+    if(!/^[^\s@]+@zamp\.com\.br$/.test(e)){say('Informe um e-mail válido com domínio @zamp.com.br.');return}
+    const b=document.getElementById('send');b.disabled=true;
+    const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+'/senha.html'});
+    b.disabled=false;
+    say(error?'Não foi possível enviar o link: '+error.message:'Se o endereço estiver cadastrado, você receberá um link para redefinir a senha. Confira também o spam.',!error);
+  };
+  document.getElementById('save').onclick=async()=>{
+    const p=document.getElementById('password').value,c=document.getElementById('confirm').value;
+    if(p.length<8){say('A senha precisa ter pelo menos 8 caracteres.');return}
+    if(p!==c){say('As senhas não coincidem.');return}
+    const b=document.getElementById('save');b.disabled=true;
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){b.disabled=false;say('Link expirado ou inválido. Solicite um novo link de recuperação.');return}
+    const {error}=await sb.auth.updateUser({password:p});
+    b.disabled=false;
+    if(error){say('Não foi possível atualizar a senha: '+error.message);return}
+    say('Senha atualizada com sucesso. Você já pode entrar no Planejamento ZAMP.',true);
+    setTimeout(()=>location.href='/',1800);
+  };
+})();
+</script>
+</body></html>
