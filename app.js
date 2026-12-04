@@ -5,13 +5,13 @@ const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 let TODAY=(()=>{const d=new Date();d.setHours(0,0,0,0);return d})();
 const P=s=>s?new Date(s+'T00:00:00'):null,df=(a,b)=>Math.round((a-b)/864e5),BRd=s=>s?s.split('-').reverse().join('/'):'';
 let MARCAS={BK:'BK',BEF:'BK É Fogo',PLK:'PLK',SBUX:'Starbucks',SBW:'Subway',FZ:'FZ',OUT:'Outras'};
-const COLS=[['loja','LOJA / SITE','tx'],['cod','CÓD. LOJA','tx'],['marca','MARCA','mc'],['reg','REGIÃO','tx'],['cid','CIDADE','tx'],['uf','UF','tx'],['div','DIVISÃO','tx'],['pmo','STATUS PMO','pmo'],['pipe','PIPELINE','ano'],['anal','ANALISTA ACION.','anal'],['cat','CATEGORIA','cat'],['acao','AÇÃO','tx'],['sp','STATUS PEDIDO','sp'],['emp','EMPRESA','emp'],['valor','VALOR (R$)','nu'],['sr','SR','tx'],['obs','OBSERVAÇÕES','tx'],['pr','Nº PR','tx'],['dpr','DATA PR','dt'],['ped','Nº PEDIDO','tx'],['dped','DATA PEDIDO','dt'],['nota','NOTA (NF)','tx'],['snota','STATUS NOTA','snota'],['inaug','INAUGURAÇÃO','dt'],['iniobra','INÍCIO DE OBRA','dt'],['frete1','FRETE 1','frete'],['frete2','FRETE 2','frete'],['tfrete','TIPO DE FRETE','tfrete'],['coord','COORD. OBRA','coord'],['aobra','ANALISTA OBRA','aobra']];
+const COLS=[['loja','LOJA / SITE','tx'],['cod','CÓD. LOJA','tx'],['marca','MARCA','mc'],['reg','REGIÃO','tx'],['cid','CIDADE','tx'],['uf','UF','tx'],['div','DIVISÃO','tx'],['pmo','STATUS PMO','pmo'],['pipe','PIPELINE','ano'],['anal','ANALISTA ACION.','anal'],['cat','CATEGORIA','cat'],['acao','AÇÃO','tx'],['sp','STATUS PEDIDO','sp'],['emp','EMPRESA','emp'],['valor','VALOR (R$)','nu'],['sr','SR','tx'],['obs','OBSERVAÇÕES','tx'],['pr','Nº PR','tx'],['dpr','DATA PR','dt'],['ped','Nº PEDIDO','tx'],['dped','DATA PEDIDO','dt'],['nota','NOTA (NF)','tx'],['snota','STATUS NOTA','snota'],['inaug','INAUGURAÇÃO','dt'],['iniobra','INÍCIO DE OBRA','dt'],['frete1','FRETE 1','frete'],['frete2','FRETE 2','frete'],['tfrete','TIPO DE FRETE','tfrete'],['frete_prevprod','PREVISÃO PRODUÇÃO','dt'],['frete_produzido','PRODUZIDO','ck'],['frete_coletado','COLETADO EM','dt'],['frete_entregue','ENTREGUE NA LOJA','ck'],['coord','COORD. OBRA','coord'],['aobra','ANALISTA OBRA','aobra']];
 let CUS=[],ORDER=[];
 const ALL=()=>[...COLS,...CUS];
 const cols=()=>{const a=ALL(),o=ORDER.map(k=>a.find(c=>c[0]===k)).filter(Boolean);return[...o,...a.filter(c=>!o.includes(c))]};
 const GR={obra:['div','pmo','iniobra','inaug','coord','aobra','frete1','frete2','obs'],acion:['anal','cat','acao','sp','emp','valor','sr','obs','pr','dpr','ped','dped','nota','snota','tfrete','frete1','frete2']};
 const ROLES=['Administrador','Planejamento','Obras','Acionamento','Consulta'];
-const can=(ro,k)=>ro==='Administrador'||(k.startsWith('x_')&&ro!=='Consulta')||ro==='Planejamento'||(ro==='Obras'&&GR.obra.includes(k))||(ro==='Acionamento'&&GR.acion.includes(k));
+const can=(ro,k)=>ro==='Administrador'||(k.startsWith('x_')&&ro!=='Consulta')||(k.startsWith('frete_')&&ro!=='Consulta')||ro==='Planejamento'||(ro==='Obras'&&GR.obra.includes(k))||(ro==='Acionamento'&&GR.acion.includes(k));
 let L={},H=[],TPLO={};
 const typ=k=>ALL().find(c=>c[0]===k)[2];
 function chg(r,k,v,ro,us){if(!can(ro,k))return'Sem permissão: o perfil '+ro+' não edita este campo';
@@ -20,7 +20,7 @@ if(L[t]&&v&&!L[t].includes(String(v)))return'Valor fora da lista parametrizada';
 if(t==='mc'&&!MARCAS[v])return'Bandeira inválida';
 const o=r[k]??'';if(o===v)return'';r[k]=v;H.unshift({t:new Date().toLocaleString('pt-BR'),u:us,l:r.loja,c:(r.cat||'')+' / '+(r.acao||''),k:ALL().find(c=>c[0]===k)[1],a:o,b:v});if(H.length>3000)H.length=3000;return''}
 const getTpl=b=>TPLO[b]||DATA.tpl[b];
-function newRows(s,id){const t=getTpl(s.marca)||[['','','']];return t.map((x,i)=>({id:id+'_'+i,st:id,loja:s.nome,cod:s.cod||'',marca:s.marca,reg:s.reg||'',cid:s.cid||'',uf:s.uf||'',div:s.div||'',pmo:s.pmo||'',pipe:s.inaug?s.inaug.slice(0,4):'',anal:x[2],cat:x[0],acao:x[1],sp:'',emp:'',valor:'',sr:'',obs:'',pr:'',dpr:'',ped:'',dped:'',nota:'',snota:'',inaug:s.inaug||'',iniobra:s.iniobra||'',frete1:'',frete2:'',tfrete:'',coord:s.coord||'',aobra:s.aobra||'',...(s.x||{})}))}
+function newRows(s,id){const t=getTpl(s.marca)||[['','','']];return t.map((x,i)=>({id:id+'_'+i,st:id,loja:s.nome,cod:s.cod||'',marca:s.marca,reg:s.reg||'',cid:s.cid||'',uf:s.uf||'',div:s.div||'',pmo:s.pmo||'',pipe:s.inaug?s.inaug.slice(0,4):'',anal:x[2],cat:x[0],acao:x[1],sp:'',emp:'',valor:'',sr:'',obs:'',pr:'',dpr:'',ped:'',dped:'',nota:'',snota:'',inaug:s.inaug||'',iniobra:s.iniobra||'',frete1:'',frete2:'',tfrete:'',frete_prevprod:'',frete_produzido:false,frete_coletado:'',frete_entregue:false,coord:s.coord||'',aobra:s.aobra||'',...(s.x||{})}))}
 const nn=x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
 const NH=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function dupRows(rows,ids){const out=[];let c=0;rows.forEach(r=>{out.push(r);if(ids.has(r.id))out.push({...r,id:r.id+'c'+Math.random().toString(36).slice(2,7),n:r.n+(++c)*1e-6})});return out}
@@ -66,12 +66,12 @@ async function flush(){}
 /* savePrefs: definido em cloud.js */
 const touch=r=>{dirty.add(r.id);DV++;sched()};
 /* ---------- tabela virtualizada ---------- */
-const CW={loja:260,cod:110,marca:120,reg:120,cid:150,uf:60,div:90,pmo:140,pipe:90,anal:150,cat:190,acao:200,sp:170,emp:230,valor:120,sr:90,obs:220,pr:100,dpr:130,ped:110,dped:130,nota:170,snota:140,inaug:130,iniobra:130,frete1:130,frete2:130,tfrete:130,coord:130,aobra:130};
+const CW={loja:260,cod:110,marca:120,reg:120,cid:150,uf:60,div:90,pmo:140,pipe:90,anal:150,cat:190,acao:200,sp:170,emp:230,valor:120,sr:90,obs:220,pr:100,dpr:130,ped:110,dped:130,nota:170,snota:140,inaug:130,iniobra:130,frete1:130,frete2:130,tfrete:130,frete_prevprod:140,frete_produzido:95,frete_coletado:130,frete_entregue:125,coord:130,aobra:130};
 const cw=c=>CW[c[0]]||(c[2]==='dt'?130:150);
 function disp(r,k){const v=r[k]??'';return typ(k)==='nu'&&v!==''?Number(v).toLocaleString('pt-BR'):v}
 function cellH(r,c,ro){const[k,,t]=c,v=r[k]??'',a=`class="ce ${t==='nu'?'nu':''}" data-i="${r.id}" data-k="${k}"${can(ro,k)?'':' disabled'}${t==='sp'&&SPC[v]?` style="background:${SPC[v]}!important;border-radius:6px;font-weight:600"`:''}`;
 if(k==='nota'){const f=r.nfa,ed=can(ro,k);return`<div style="display:flex;align-items:center;gap:2px"><input ${a} value="${esc(v)}" style="flex:1;min-width:0">${f?`<button class="b" data-nfd="${esc(f.path||'')}" data-nfn="${esc(f.n)}" title="Baixar ${esc(f.n)}" style="padding:2px 6px">📎</button>`:''}${ed?`<button class="b" data-nf="${r.id}" title="${f?'Trocar anexo':'Anexar NF'}" style="padding:2px 6px">${f?'↻':'＋📎'}</button>`:''}</div>`}
-if(t==='emp')return`<input ${a} list="dl_emp" value="${esc(v)}">`;if(t==='dt')return`<input type="date" ${a} value="${v}">`;if(t==='tx'||t==='nu')return`<input ${a} value="${esc(disp(r,k))}">`;
+if(t==='emp')return`<input ${a} list="dl_emp" value="${esc(v)}">`;if(t==='dt')return`<input type="date" ${a} value="${v}">`;if(t==='ck')return`<input type="checkbox" ${a} ${v?'checked':''} style="width:16px;height:16px;accent-color:var(--g)">`;if(t==='tx'||t==='nu')return`<input ${a} value="${esc(disp(r,k))}">`;
 const o=t==='mc'?Object.keys(MARCAS):(L[t]||[]).map(String);if(v&&!o.includes(String(v)))o.push(String(v));return`<select ${a}><option value=""></option>${o.map(x=>`<option value="${esc(x)}"${x===String(v)?' selected':''}>${esc(t==='mc'?MARCAS[x]:x)}</option>`).join('')}</select>`}
 const rowH=(r,cs,ro)=>{const l=light(r);return`<tr data-id="${r.id}"><td style="width:34px;text-align:center"><input type="checkbox" class="sc" data-i="${r.id}"${SEL.has(r.id)?' checked':''}></td><td title="${LBL[l]}"><i class="d ${l}"></i></td>${cs.map(c=>`<td>${cellH(r,c,ro)}</td>`).join('')}<td></td></tr>`};
 function filtered(){const k=JSON.stringify([F,Q,FV]);if(k!==FK){FR=filt(R,F,Q);FK=k}return FR}
@@ -87,38 +87,77 @@ const selH=([k,n])=>`<select data-f="${k}"><option value="">${n}</option>${optsO
 function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Buscar loja, código, cidade, PR, pedido…" value="${esc(Q)}" style="width:260px">${FIL.map(selH).join('')}<button class="b" id="mf">Mais filtros ▾</button><button class="b" id="cf">Limpar</button><button class="b p" id="imb">📥 Importar Excel</button><input type="file" id="imf" hidden accept=".xlsx,.xls"></div><div class="tb" id="mf2" style="display:none">${FIL2.map(selH).join('')}</div>
 <div class="tb"><span class="mu" id="cn"></span><span style="flex:1"></span><span id="sb" class="tb" style="margin:0"></span><button class="b" data-ex="xlsx">Excel</button><button class="b" data-ex="csv">CSV</button><button class="b" data-ex="pdf">PDF</button></div>
 <datalist id="dl_emp">${(L.emp||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="w" id="vw">${headH()}</div><div id="tt" class="c"></div>${R.length?'':'<p class="mu">Nenhuma loja ainda: use + Nova Loja ou 📥 Importar Excel.</p>'}`;WIN=[-1,-1];paint(true);updSel();$('#vw').addEventListener('scroll',()=>{if(!$('#vw').r){$('#vw').r=1;requestAnimationFrame(()=>{$('#vw').r=0;paint()})}})}
+
+/* ---------- controle de frete ---------- */
+let FREIGHT_FILTER={marca:'',loja:'',status:''}, FREIGHT_Q='';
+function freightRows(){
+ const q=FREIGHT_Q.trim().toLocaleLowerCase('pt-BR');
+ return R.filter(r=>
+  (!FREIGHT_FILTER.marca||r.marca===FREIGHT_FILTER.marca)&&
+  (!FREIGHT_FILTER.loja||String(r.loja||'').toLocaleLowerCase('pt-BR').includes(FREIGHT_FILTER.loja.toLocaleLowerCase('pt-BR')))&&
+  (!FREIGHT_FILTER.status||r.sp===FREIGHT_FILTER.status)&&
+  (!q||[r.loja,r.cod,r.cat,r.acao,r.ped,r.sp].join(' ').toLocaleLowerCase('pt-BR').includes(q))
+ ).sort((a,b)=>(a.loja||'').localeCompare(b.loja||'','pt-BR')||(a.cat||'').localeCompare(b.cat||'','pt-BR')||(a.acao||'').localeCompare(b.acao||'','pt-BR'));
+}
+function freightPage(){
+ const rows=freightRows(), brands=[...new Set(R.map(r=>r.marca).filter(Boolean))].sort(), shops=[...new Set(R.map(r=>r.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const edit=!RO&&can(PF.role,'frete_prevprod');
+ const done=rows.filter(r=>r.frete_entregue).length, produced=rows.filter(r=>r.frete_produzido).length;
+ const statusOpts=[...new Set(R.map(r=>r.sp).filter(Boolean))].sort();
+ const dateInput=(r,k,label)=>`<input aria-label="${label}" type="date" data-fr-id="${r.id}" data-fr-k="${k}" value="${esc(r[k]||'')}" ${edit?'':'disabled'}>`;
+ const checkInput=(r,k,label)=>`<label class="fr-check" title="${label}"><input type="checkbox" data-fr-id="${r.id}" data-fr-k="${k}" ${r[k]?'checked':''} ${edit?'':'disabled'}><span></span></label>`;
+ return `<section class="freight-page">
+ <div class="fr-head"><div><span class="fr-kicker">PLANEJAMENTO ZAMP · LOGÍSTICA</span><h2>Controle de Frete</h2><p>Acompanhamento por loja e por equipamento. Dados operacionais sincronizados com a aba Controle.</p></div><div class="fr-live"><i></i> Dados vinculados ao Controle</div></div>
+ <div class="fr-kpis"><div><span>Itens filtrados</span><b>${rows.length}</b></div><div><span>Produzidos</span><b>${produced}</b></div><div><span>Entregues na loja</span><b>${done}</b></div><div><span>Pendentes de entrega</span><b>${Math.max(0,rows.length-done)}</b></div></div>
+ <div class="fr-filters">
+  <label>Buscar loja / equipamento / pedido<input id="fr-q" placeholder="Digite para pesquisar..." value="${esc(FREIGHT_Q)}"></label>
+  <label>Bandeira<select data-fr-filter="marca"><option value="">Todas</option>${brands.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.marca===x?'selected':''}>${esc(MARCAS[x]||x)}</option>`).join('')}</select></label>
+  <label>Loja<select data-fr-filter="loja"><option value="">Todas as lojas</option>${shops.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.loja===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <label>Status do pedido<select data-fr-filter="status"><option value="">Todos</option>${statusOpts.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.status===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <button class="b" id="fr-clear">Limpar filtros</button>
+ </div>
+ <div class="fr-table-wrap"><table class="fr-table"><thead><tr>
+ <th>Loja / bandeira</th><th>Equipamento / item</th><th>Status do pedido</th><th>Nº pedido</th><th>NF PRODUTO</th><th>Previsão de produção</th><th>Produzido</th><th>Coletado em</th><th>Previsão de frete (Frete 1)</th><th>Entregue na loja</th>
+ </tr></thead><tbody>${rows.map(r=>`<tr>
+ <td class="fr-shop"><b>${esc(r.loja||'—')}</b><span>${esc(MARCAS[r.marca]||r.marca||'—')}${r.cod?' · '+esc(r.cod):''}</span></td>
+ <td class="fr-equipment"><b>${esc(r.cat||'—')}</b><span>${esc(r.acao||'')}</span></td>
+ <td><span class="fr-status ${r.sp==='PEDIDO ENVIADO'?'is-done':r.sp?'is-pending':'is-empty'}">${esc(r.sp||'Sem status')}</span></td>
+ <td class="fr-order">${esc(r.ped||'—')}</td>
+ <td class="fr-nf">${r.nfa&&r.nfa.path?`<button class="b fr-nf-link" data-nfd="${esc(r.nfa.path)}" data-nfn="${esc(r.nfa.n||'NF produto')}" title="Abrir / baixar NF do produto">📎 ${esc(r.nfa.n||'Ver NF')}</button>`:`<span class="fr-nf-pending">Aguardando NF</span>`}</td>
+ <td>${dateInput(r,'frete_prevprod','Previsão de produção')}</td>
+ <td class="fr-center">${checkInput(r,'frete_produzido','Produzido')}</td>
+ <td>${dateInput(r,'frete_coletado','Data da coleta')}</td>
+ <td><span class="fr-frete1">${esc(r.frete1||'—')}</span></td>
+ <td class="fr-center">${checkInput(r,'frete_entregue','Entregue na loja')}</td>
+ </tr>`).join('')||`<tr><td colspan="10" class="fr-empty">Nenhum item encontrado para os filtros selecionados.</td></tr>`}</tbody></table></div>
+ <p class="fr-note">O status do pedido, o número do pedido, a loja, a bandeira e o Frete 1 são puxados automaticamente do Controle. As datas e confirmações desta aba são salvas no mesmo registro e também aparecem nas colunas correspondentes do Controle.</p>
+ </section>`;
+}
+function saveFreightField(id,k,value){
+ const r=RM.get(id);if(!r)return;
+ if(RO||!can(PF.role,k))return toast('Seu perfil não tem permissão para editar o controle de frete','warn');
+ const before=r[k]??(k.endsWith('produzido')||k.endsWith('entregue')?false:'');
+ if(before===value)return;
+ r[k]=value;H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:r.loja,c:(r.cat||'')+' / '+(r.acao||''),k:({frete_prevprod:'Previsão de produção',frete_produzido:'Produzido',frete_coletado:'Coletado em',frete_entregue:'Entregue na loja'})[k]||k,a:String(before),b:String(value)});
+ if(H.length>3000)H.length=3000;
+ touch(r);toast('Controle de frete atualizado','ok');
+}
+
 /* ---------- dashboard / admin ---------- */
 const cnt=(a,f)=>a.reduce((o,r)=>{const k=f(r)||'(vazio)';o[k]=(o[k]||0)+1;return o},{});
 const bars=o=>{const m=Math.max(1,...Object.values(o));return Object.entries(o).map(([k,v])=>`<div class="bar"><em title="${esc(k)}">${esc(k)}</em><u style="width:${v/m*100}%;min-width:3px"></u>${v.toLocaleString('pt-BR')}</div>`).join('')||'<span class="mu">Sem dados</span>'};
 const money=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
-let DASH_FILTER={marca:'',loja:''};
-function dash(){
- const grouped=[...stores(R).values()];
- const brands=[...new Set(grouped.map(a=>a[0].marca).filter(Boolean))].sort();
- const allNames=[...new Set(grouped.map(a=>a[0].loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- const selected=grouped.filter(a=>(!DASH_FILTER.marca||a[0].marca===DASH_FILTER.marca)&&(!DASH_FILTER.loja||(a[0].loja||'').toLocaleLowerCase('pt-BR').includes(DASH_FILTER.loja.toLocaleLowerCase('pt-BR'))));
- const equipment=[...new Set(R.map(r=>(r.acao||r.cat||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- const rows=selected.map(items=>({meta:items[0],items})).sort((a,b)=>(a.meta.loja||'').localeCompare(b.meta.loja||'','pt-BR'));
- const statusClass=v=>{const s=String(v||'').toUpperCase();if(!s)return'empty';if(s==='CANCELADO')return'cancel';if(s==='PEDIDO ENVIADO')return'done';if(s==='CRIAR PR'||s==='ORÇAMENTO'||s==='SOURCING')return'pending';if(s.includes('APROVA'))return'warning';if(s==='ANDAMENTO'||s==='PR EM COMPOSIÇÃO'||s==='REQUISITADO')return'progress';return'neutral'};
- const cell=items=>{if(!items.length)return'<div class="zcell-empty">—</div>';return items.map(r=>`<div class="zcell ${statusClass(r.sp)}"><strong>${esc(r.sp||'Sem status')}</strong>${r.ped?`<span class="zorder">Pedido: ${esc(r.ped)}</span>`:''}${r.pr?`<span class="zpr">PR: ${esc(r.pr)}</span>`:''}${r.emp?`<span class="zvendor">${esc(r.emp)}</span>`:''}</div>`).join('')};
- const flat=selected.flat(),withOrder=flat.filter(r=>String(r.ped||'').trim()).length;
- const statCounts=cnt(flat,r=>r.sp||'Sem status');
- const cards=[['Lojas exibidas',selected.length],['Equipamentos / ações',equipment.length],['Com número de pedido',withOrder],['Registros no controle',flat.length]];
- return `<section class="zbi">
- <div class="zbi-head"><div><span class="zbi-kicker">ZAMP · VISÃO EXECUTIVA</span><h2>Painel de acompanhamento das lojas</h2><p>Visão consolidada e vinculada ao Controle Geral. Para alterar informações, utilize a aba Controle.</p></div><div class="zbi-live"><i></i> Base sincronizada</div></div>
- <div class="zbi-filters"><label>Bandeira<select data-dashf="marca"><option value="">Todas as bandeiras</option>${brands.map(x=>`<option value="${esc(x)}"${DASH_FILTER.marca===x?' selected':''}>${esc(MARCAS[x]||x)}</option>`).join('')}</select></label><label>Nome da loja<input data-dashf="loja" placeholder="Buscar loja..." value="${esc(DASH_FILTER.loja)}" list="zbi-store-list"><datalist id="zbi-store-list">${allNames.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label><button class="b" id="zbi-clear">Limpar filtros</button><span class="zbi-result">${selected.length} lojas encontradas</span></div>
- <div class="zbi-kpis">${cards.map(c=>`<div class="zbi-kpi"><span>${c[0]}</span><b>${c[1].toLocaleString('pt-BR')}</b></div>`).join('')}</div>
- <div class="zbi-legend"><b>Status do controle</b>${Object.entries(statCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span><i class="zleg ${statusClass(k)}"></i>${esc(k)} <strong>${v}</strong></span>`).join('')}</div>
- <div class="zbi-table-wrap"><table class="zbi-table"><thead><tr><th class="zbi-store-col">LOJA / BANDEIRA</th>${equipment.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(({meta,items})=>`<tr><th class="zbi-store-col"><b>${esc(meta.loja||'Loja sem nome')}</b><span>${esc(MARCAS[meta.marca]||meta.marca||'Bandeira não informada')}${meta.cod?' · '+esc(meta.cod):''}</span></th>${equipment.map(eq=>`<td>${cell(items.filter(r=>(r.acao||r.cat||'').trim()===eq))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${equipment.length+1}" class="zbi-no-data">Nenhuma loja encontrada para os filtros selecionados.</td></tr>`}</tbody></table></div>
- <div class="zbi-foot">As células exibem o status registrado no Controle Geral e, quando disponíveis, os números do pedido e da PR. O Dashboard é somente para consulta.</div>
- </section>`;
-}
+function dash(){const K=kpis(R),one=[...stores(R).values()].map(a=>a[0]),mon={};R.forEach(r=>{if(r.sp==='CANCELADO'||!r.valor)return;const m=(r.dped||r.inaug||'sem data').slice(0,7);mon[m]=(mon[m]||0)+Number(r.valor)});
+const im=cnt(one.filter(r=>r.inaug),r=>r.inaug.slice(0,7));let a=0;const ev=Object.fromEntries(Object.entries(im).sort().map(([k,v])=>[k,a+=v]));
+const cards=[['Total de lojas',K.lojas,1],['Inauguradas',K.inaug],['Em implantação',K.impl],['Atrasadas',K.atr,1],['Inaugurações do mês',K.mes],['BK (inclui BK É Fogo)',K.BK],['PLK',K.PLK],['FZ',K.FZ],['Subway',K.SBW],['Pedidos pendentes',K.pedP],['Notas pendentes',K.notaP],['Investimento total',money(K.inv)]];
+const prox=one.filter(r=>r.inaug&&df(P(r.inaug),TODAY)>=0).sort((x,y)=>x.inaug.localeCompare(y.inaug)).slice(0,6);
+return`<div class="k">${cards.map(c=>`<div class="c${c[2]?' a':''}"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('')}</div><div class="gr"><div class="c"><h3>Pipeline por status do pedido</h3>${bars(cnt(R,r=>r.sp))}</div><div class="c"><h3>Lojas por bandeira</h3>${bars(cnt(one,r=>MARCAS[r.marca]))}</div><div class="c"><h3>Pipeline por analista</h3>${bars(cnt(R,r=>r.anal))}</div><div class="c"><h3>Valor investido por mês</h3>${bars(Object.fromEntries(Object.entries(mon).sort().map(([k,v])=>[k,Math.round(v)])))}</div><div class="c"><h3>Evolução de inaugurações (acum.)</h3>${bars(ev)}</div><div class="c"><h3>Próximas inaugurações</h3>${prox.map(r=>`<div class="bar"><b class="dt" style="width:80px">${BRd(r.inaug)}</b>${esc(r.loja)}</div>`).join('')||'<span class="mu">Nenhuma</span>'}</div></div>`}
 function admin(){const ad=PF.role==='Administrador',nm={sp:'STATUS PEDIDO',coord:'COORDENADOR DE OBRA',aobra:'ANALISTA DE OBRA',anal:'ANALISTA DE ACIONAMENTO',snota:'NOTA',emp:'FORNECEDORES',tfrete:'TIPO DE FRETE',cat:'CATEGORIA',frete:'FRETE',pmo:'STATUS PMO',ano:'ANO'};CUS.forEach(c=>{if(L[c[2]])nm[c[2]]=c[1]});
 return`<h2>Listas parametrizáveis ${ad?'':'<span class="mu">(somente o Administrador edita)</span>'}</h2><div class="gr">${Object.keys(nm).map(k=>`<div class="c"><h3>${nm[k]} (${(L[k]||[]).length})</h3><textarea data-l="${k}"${ad?'':' disabled'}>${esc((L[k]||[]).join('\n'))}</textarea></div>`).join('')}</div>
 <h2 style="margin-top:18px">Templates por bandeira <span class="mu">(CATEGORIA | AÇÃO | ANALISTA, um por linha)</span></h2><div class="gr">${Object.keys(MARCAS).filter(k=>k!=='OUT').map(k=>`<div class="c"><h3>${esc(MARCAS[k])} (${(getTpl(k)||[]).length} linhas)</h3><textarea data-tp="${k}"${ad?'':' disabled'}>${esc((getTpl(k)||[]).map(x=>x.join(' | ')).join('\n'))}</textarea></div>`).join('')}<div class="c"><h3>Nova bandeira</h3><input id="nb_c" placeholder="Código (ex.: ABC)"> <input id="nb_n" placeholder="Nome"> <button class="b p" id="nb_ok"${ad?'':' disabled'}>Adicionar</button></div></div>
 <h2 style="margin-top:18px">Trilha de auditoria</h2><div class="w"><table><thead><tr><th>Data/hora</th><th>Usuário</th><th>Loja</th><th>Linha</th><th>Campo</th><th>Antes</th><th>Depois</th></tr></thead><tbody>${H.slice(0,200).map(h=>`<tr><td>${h.t}</td><td>${esc(h.u)}</td><td>${esc(h.l)}</td><td>${esc(h.c)}</td><td>${esc(h.k)}</td><td>${esc(h.a)}</td><td>${esc(h.b)}</td></tr>`).join('')||'<tr><td colspan=7 class="mu" style="padding:10px">Sem alterações</td></tr>'}</tbody></table></div>`}
 /* ---------- shell ---------- */
-function showTab(){const b=$('#gb');if(!b)return;$('#gs').innerHTML=[['dash','Dashboard'],['ctrl','Controle'],['adm','Listas, templates & auditoria']].map(([k,n])=>`<button data-t="${k}" class="${TAB===k?'on':''}">${n}</button>`).join('');TAB==='ctrl'?mountCtrl(b):b.innerHTML=TAB==='dash'?dash():admin()}
+function showTab(){const b=$('#gb');if(!b)return;$('#gs').innerHTML=[['dash','Dashboard'],['ctrl','Controle'],['frete','Frete'],['adm','Listas, templates & auditoria']].map(([k,n])=>`<button data-t="${k}" class="${TAB===k?'on':''}">${n}</button>`).join('');TAB==='ctrl'?mountCtrl(b):b.innerHTML=TAB==='dash'?dash():TAB==='frete'?freightPage():admin()}
 function show(){$('#ws').innerHTML=[['base','Base de Lojas'],['geral','Controle Geral'],['coca','Controle Coca-Cola']].map(([k,n])=>`<button data-w="${k}" class="${MODE===k?'on':''}">${n}</button>`).join('');$('#ro').style.display=MODE==='coca'||RO?'none':'';
 if(MODE==='coca'){$('#mn').replaceChildren(ZC.ROOT);ZC.render()}else if(MODE==='base'){$('#mn').innerHTML=baseView()}else{$('#mn').innerHTML='<div class="mh"><div class="seg" id="gs"></div></div><div id="gb"></div>';showTab()}}
 function exp(t){const cs=cols(),rows=filtered().map(r=>Object.fromEntries([['PRAZO',LBL[light(r)]],...cs.map(c=>[c[1],c[2]==='dt'?BRd(r[c[0]]):c[2]==='mc'?MARCAS[r[c[0]]]:r[c[0]]])]));
@@ -203,7 +242,7 @@ if(R.some(r=>(cod&&NH(r.cod)===NH(cod))||(nn(r.loja)===nn(nome)&&r.marca===marca
 const id='S'+Date.now().toString(36),rs=newRows({nome,cod,marca,cid:$('#n_cid').value,uf:$('#n_uf').value,inaug:$('#n_inaug').value,iniobra:$('#n_ini').value,pmo:$('#n_pmo').value},id);rs.forEach(r=>{r.n=++SEQ;R.push(r);RM.set(r.id,r);dirty.add(r.id)});
 H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:nome,c:'(loja)',k:'criação',a:'',b:rs.length+' linhas'});$('#dl').close();F={loja:nome};TAB='ctrl';rebuild();sched();return toast(getTpl(marca)?rs.length+' linhas criadas pelo template '+MARCAS[marca]:'Sem template para '+MARCAS[marca]+': criada 1 linha em branco. Defina o template em Listas & templates.')}
 if(!mine(e))return;
-if(t.id==='zbi-clear'){DASH_FILTER={marca:'',loja:''};return showTab()}
+if(t.id==='fr-clear'){FREIGHT_FILTER={marca:'',loja:'',status:''};FREIGHT_Q='';return showTab()}
 if(d.t){TAB=d.t;return showTab()}if(d.ex)return exp(d.ex);
 if(t.id==='imb')return $('#imf').click();
 if(t.id==='mf'){const m=$('#mf2');m.style.display=m.style.display==='none'?'flex':'none';return}
@@ -221,15 +260,16 @@ if(t.id==='nb_ok'){const c=$('#nb_c').value.trim().toUpperCase(),n=$('#nb_n').va
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 if(t.id==='ro'){PF.role=t.value;savePrefs();if(MODE==='geral'&&TAB==='ctrl')paint(true);return}if(t.id==='us'){PF.user=t.value||'Usuário';savePrefs();return}
 if(!mine(e))return;
-if(d.dashf){DASH_FILTER[d.dashf]=t.value.trim();return showTab()}
+if(d.frId&&d.frK){saveFreightField(d.frId,d.frK,t.type==='checkbox'?t.checked:t.value);return}
+if(d.frFilter){FREIGHT_FILTER[d.frFilter]=t.value;return showTab()}
 if(t.id==='imf'&&t.files[0]){doImport(t.files[0]);t.value='';return}
 if(d.f){F[d.f]=t.value;FV++;$('#vw').scrollTop=0;paint(true);return updSel()}
 if(t.classList.contains('sc')){tgl(SEL,d.i,t.checked);return updSel()}
 if(t.id==='sa'){filtered().forEach(r=>tgl(SEL,r.id,t.checked));paint(true);return updSel()}
-if(d.k){const r=RM.get(d.i);if(!r)return;const x=chg(r,d.k,t.value,PF.role,PF.user);if(x){toast(x,'warn');t.value=disp(r,d.k);return}touch(r);t.value=disp(r,d.k);if(d.k==='cat')autoAnal(r);if(d.k==='valor')updTot();const tr=t.closest('tr');if(tr){const l=light(r);tr.querySelector('.d').className='d '+l;if(d.k==='sp'){const c=SPC[r.sp];t.style.cssText=c?`background:${c}!important;border-radius:6px;font-weight:600`:''}}return}
+if(d.k){const r=RM.get(d.i);if(!r)return;const val=t.type==='checkbox'?t.checked:t.value;const x=chg(r,d.k,val,PF.role,PF.user);if(x){toast(x,'warn');t.value=disp(r,d.k);return}touch(r);t.value=disp(r,d.k);if(d.k==='cat')autoAnal(r);if(d.k==='valor')updTot();const tr=t.closest('tr');if(tr){const l=light(r);tr.querySelector('.d').className='d '+l;if(d.k==='sp'){const c=SPC[r.sp];t.style.cssText=c?`background:${c}!important;border-radius:6px;font-weight:600`:''}}return}
 if(d.l){if(PF.role!=='Administrador')return;const o=L[d.l].length;L[d.l]=[...new Set(t.value.split('\n').map(x=>x.trim()).filter(Boolean))];H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(lista)',c:d.l,k:'itens',a:o,b:L[d.l].length});DV++;sched();return toast('Lista atualizada')}
 if(d.tp){if(PF.role!=='Administrador')return;const ln=t.value.split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>x[0]||x[1]).map(x=>[x[0]||'',x[1]||'',(x[2]||'').toUpperCase()]);if(ln.length)TPLO[d.tp]=ln;else delete TPLO[d.tp];H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(template)',c:MARCAS[d.tp],k:'linhas',a:'',b:ln.length});sched();return toast('Template '+MARCAS[d.tp]+' salvo: vale para as próximas lojas')}});
-document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.dashf==='loja'&&mine(e)){const el=e.target;clearTimeout(el._dashTimer);el._dashTimer=setTimeout(()=>{DASH_FILTER.loja=el.value.trim();showTab()},350);return}if(e.target.id==='q'&&mine(e)){clearTimeout(e.target.h);e.target.h=setTimeout(()=>{Q=e.target.value;FV++;$('#vw').scrollTop=0;paint(true);updSel()},140)}});
+document.addEventListener('input',e=>{if(e.target.id==='fr-q'&&mine(e)){FREIGHT_Q=e.target.value;clearTimeout(e.target.h);e.target.h=setTimeout(()=>{const p=$('#gb');if(p&&TAB==='frete')p.innerHTML=freightPage()},180);return}if(e.target.id==='q'&&mine(e)){clearTimeout(e.target.h);e.target.h=setTimeout(()=>{Q=e.target.value;FV++;$('#vw').scrollTop=0;paint(true);updSel()},140)}});
 let DG=null;
 document.addEventListener('dragstart',e=>{const th=e.target.closest&&e.target.closest('th[data-th]');if(th){DG=th.dataset.th;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',DG)}});
 document.addEventListener('dragover',e=>{if(DG&&e.target.closest('th[data-th]'))e.preventDefault()});
