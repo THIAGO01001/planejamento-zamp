@@ -11,6 +11,7 @@ const stamp = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', mi
 const bkey = b => nn(b.bkn || b.nome) || 'X';
 const chk = r => { if (r && r.error) throw r.error; return r };
 async function batch(a, n, f) { for (let i = 0; i < a.length; i += n) await f(a.slice(i, i + n)) }
+const uniqueLast = (rows, key) => { const m = new Map(); rows.forEach(r => m.set(key(r), r)); return [...m.values()] };
 async function fetchAll(t, order = 'id') { let out = [], i = 0; for (;;) { const { data, error } = await CLOUD.sb.from(t).select('*').order(order).range(i, i + 999); if (error) throw error; out = out.concat(data); if (data.length < 1000) break; i += 1000 } return out }
 
 /* sessão de login em cookie (sem localStorage) */
@@ -54,14 +55,19 @@ async function pushPend() {
   const sb = CLOUD.sb, cur = new Map(R.map(r => [r.id, CJ(r)])), ins = [], pat = [], del = [];
   cur.forEach((s, id) => { const l = LASTR.get(id); if (l === undefined) ins.push(RM.get(id)); else if (l !== s) { const d = diffObj(RM.get(id), jp(l)); if (Object.keys(d).length) pat.push({ id, patch: d }) } });
   LASTR.forEach((_, id) => { if (!cur.has(id)) del.push(id) });
-  await batch(ins, 300, async a => chk(await sb.from('pendencias').upsert(a.map(rowToDb), { onConflict: 'id' })));
+  await batch(ins, 300, async a => chk(await sb.from('pendencias').upsert(uniqueLast(a.map(rowToDb), r => r.id), { onConflict: 'id' })));
   await batch(pat, 200, async a => chk(await sb.rpc('patch_dados', { p_tabela: 'pendencias', p: a, p_user: CLOUD.CID })));
   await batch(del, 200, async a => chk(await sb.from('pendencias').delete().in('id', a)));
   cur.forEach((s, id) => LASTR.set(id, s)); del.forEach(id => LASTR.delete(id));
 }
 async function pushBase() {
-  const sb = CLOUD.sb, ch = []; BL.forEach(b => { const k = bkey(b), x = CJ(b); if (LASTB.get(k) !== x) ch.push([k, b, x]) });
-  await batch(ch, 300, async a => chk(await sb.from('lojas').upsert(a.map(([k, b]) => ({ id: k, dados: jp(J(b)), atualizado_por: CLOUD.CID })), { onConflict: 'id' })));
+  const sb = CLOUD.sb, ch = [], latest = new Map();
+  BL.forEach(b => latest.set(bkey(b), b));
+  latest.forEach((b, k) => { const x = CJ(b); if (LASTB.get(k) !== x) ch.push([k, b, x]) });
+  await batch(ch, 300, async a => {
+    const rows = uniqueLast(a.map(([k, b]) => ({ id: k, dados: jp(J(b)), atualizado_por: CLOUD.CID })), r => r.id);
+    chk(await sb.from('lojas').upsert(rows, { onConflict: 'id' }));
+  });
   ch.forEach(([k, , x]) => LASTB.set(k, x));
 }
 async function pushCoca() {
@@ -69,10 +75,10 @@ async function pushCoca() {
   c.stores.forEach(s => { const r = cocaRest(s), x = CJ(r), l = LASTC.get(s.id); if (l === undefined) ins.push([s.id, r, x]); else if (l !== x) { const d = diffObj(r, jp(l)); if (Object.keys(d).length) pat.push({ id: s.id, patch: d, x }) }
     for (const k in (s.docs || {})) { const id = s.id + ':' + k, y = CJ(s.docs[k]); if (LASTK.get(id) !== y) cks.push([id, s.id, k, s.docs[k], y]) } });
   LASTC.forEach((_, id) => { if (!c.stores.some(s => s.id === id)) del.push(id) });
-  await batch(ins, 200, async a => chk(await sb.from('coca_cola').upsert(a.map(([id, r]) => ({ id, dados: jp(J(r)), atualizado_por: CLOUD.CID })), { onConflict: 'id' })));
+  await batch(ins, 200, async a => chk(await sb.from('coca_cola').upsert(uniqueLast(a.map(([id, r]) => ({ id, dados: jp(J(r)), atualizado_por: CLOUD.CID })), r => r.id), { onConflict: 'id' })));
   await batch(pat, 200, async a => chk(await sb.rpc('patch_dados', { p_tabela: 'coca_cola', p: a.map(({ id, patch }) => ({ id, patch })), p_user: CLOUD.CID })));
   await batch(del, 200, async a => chk(await sb.from('coca_cola').delete().in('id', a)));
-  await batch(cks, 300, async a => chk(await sb.from('checklists').upsert(a.map(([id, cid, k, d]) => ({ id, coca_id: cid, chave: k, dados: jp(J(d)), atualizado_por: CLOUD.CID })), { onConflict: 'id' })));
+  await batch(cks, 300, async a => chk(await sb.from('checklists').upsert(uniqueLast(a.map(([id, cid, k, d]) => ({ id, coca_id: cid, chave: k, dados: jp(J(d)), atualizado_por: CLOUD.CID })), r => r.id), { onConflict: 'id' })));
   ins.forEach(([id, , x]) => LASTC.set(id, x)); pat.forEach(p => LASTC.set(p.id, p.x)); del.forEach(id => { LASTC.delete(id); [...LASTK.keys()].forEach(k => k.startsWith(id + ':') && LASTK.delete(k)) }); cks.forEach(([id, , , , y]) => LASTK.set(id, y));
 }
 async function pushMisc() {
