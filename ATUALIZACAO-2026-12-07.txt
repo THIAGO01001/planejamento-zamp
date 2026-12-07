@@ -27,3 +27,5 @@ VALIDAÇÃO:
 - JavaScript verificado com node --check.
 - Build local executado.
 - A gravação real no Supabase e a conferência dos registros existentes dependem do deploy e do teste no ambiente do usuário.
+
+7. Correção do evento do botão de confirmação: o modal de importação histórica aberto na aba Base de Lojas estava sendo bloqueado pelo filtro de eventos que só aceitava MODE='geral'. Agora os botões Importar, Cancelar e Fechar do modal são aceitos também em MODE='base'.

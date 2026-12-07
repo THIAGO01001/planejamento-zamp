@@ -369,7 +369,7 @@ if(t.id==='n_ok'){const nome=$('#n_nome').value.trim(),marca=$('#n_marca').value
 if(R.some(r=>(cod&&NH(r.cod)===NH(cod))||(nn(r.loja)===nn(nome)&&r.marca===marca)))return toast('Loja já cadastrada (mesmo código ou nome nesta bandeira)','warn');
 const id='S'+Date.now().toString(36),rs=newRows({nome,cod,marca,cid:$('#n_cid').value,uf:$('#n_uf').value,inaug:$('#n_inaug').value,iniobra:$('#n_ini').value,pmo:$('#n_pmo').value},id);rs.forEach(r=>{r.n=++SEQ;R.push(r);RM.set(r.id,r);dirty.add(r.id)});
 H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:nome,c:'(loja)',k:'criação',a:'',b:rs.length+' linhas'});$('#dl').close();F={loja:nome};TAB='ctrl';rebuild();sched();return toast(getTpl(marca)?rs.length+' linhas criadas pelo template '+MARCAS[marca]:'Sem template para '+MARCAS[marca]+': criada 1 linha em branco. Defina o template em Listas & templates.')}
-if(!mine(e)&&!(MODE==='base'&&t.id==='hist-import'))return;
+if(!mine(e)&&!(MODE==='base'&&['hist-import','hist-confirm','hist-x','hist-cancel'].includes(t.id)))return;
 if(t.id==='zbi-clear'){DASH_FILTER={marca:'',loja:''};return showTab()}
 if(t.id==='fr-clear'){FREIGHT_FILTER={marca:'',loja:'',status:''};FREIGHT_Q='';return showTab()}
 if(d.t){TAB=d.t;return showTab()}if(d.ex)return exp(d.ex);
