@@ -85,7 +85,7 @@ const BF=['sp','emp','anal','snota','tfrete','pmo','frete1','frete2','coord','ao
 function updSel(){updTot();const s=$('#sb');if(!s)return;$('#cn').textContent=filtered().length.toLocaleString('pt-BR')+' linhas · '+SEL.size+' selecionadas';s.innerHTML=SEL.size?`<button class="b" id="dp">⧉ Duplicar (${SEL.size})</button><button class="b" id="dx" style="color:var(--r)">🗑 Excluir (${SEL.size})</button><select id="bk">${BF.map(k=>`<option value="${k}">${ALL().find(c=>c[0]===k)[1]}</option>`).join('')}</select><input id="bv" list="dl_emp" placeholder="Novo valor" style="width:140px"><button class="b p" id="ba">Aplicar</button>`:''}
 let OM=[-1,null];function optsOf(k){if(OM[0]!==DV){OM=[DV,{}]}if(OM[1][k])return OM[1][k];const s=new Set();R.forEach(r=>{if(k==='resp'){[r.anal,r.aobra,r.coord].forEach(x=>x&&s.add(x))}else{const v=gv(r,k);v&&s.add(v)}});return OM[1][k]=[...s].sort()}
 const selH=([k,n])=>`<select data-f="${k}"><option value="">${n}</option>${optsOf(k).map(x=>`<option${x===F[k]?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
-function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Buscar loja, código, cidade, PR, pedido…" value="${esc(Q)}" style="width:260px">${FIL.map(selH).join('')}<div class="brand-logo-filters" role="group" aria-label="Filtrar por bandeira">${BRAND_LOGOS.map(x=>`<button type="button" class="brand-logo-btn ${F.marca===x.code?'active':''}" data-brand-filter="${x.code}" aria-label="Filtrar ${x.label}" title="${x.label}"><img src="${x.src}" alt="${x.label}"></button>`).join('')}</div><button class="b" id="mf">Mais filtros ▾</button><button class="b" id="cf">Limpar</button></div><div class="tb" id="mf2" style="display:none">${FIL2.map(selH).join('')}</div>
+function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Buscar loja, código, cidade, PR, pedido…" value="${esc(Q)}" style="width:260px">${FIL.map(selH).join('')}<div class="brand-logo-filters" role="group" aria-label="Filtrar por bandeira">${BRAND_LOGOS.map(x=>`<button type="button" class="brand-logo-btn ${F.marca===x.code?'active':''}" data-brand-filter="${x.code}" aria-label="Filtrar ${x.label}" title="${x.label}"><img src="${x.src}" alt="${x.label}"></button>`).join('')}</div><button class="b" id="hist-import" title="Importar pedidos e PRs históricos de 2026">⇧ Importar histórico 2026</button><input id="hist-file" type="file" accept=".xlsx,.xls" style="display:none"><button class="b" id="mf">Mais filtros ▾</button><button class="b" id="cf">Limpar</button></div><div class="tb" id="mf2" style="display:none">${FIL2.map(selH).join('')}</div>
 <div class="tb"><span class="mu" id="cn"></span><span style="flex:1"></span><span id="sb" class="tb" style="margin:0"></span><button class="b" data-ex="xlsx">Excel</button><button class="b" data-ex="csv">CSV</button><button class="b" data-ex="pdf">PDF</button></div>
 <datalist id="dl_emp">${(L.emp||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="w" id="vw">${headH()}</div><div id="tt" class="c"></div>${R.length?'':'<p class="mu">Nenhuma loja cadastrada ainda.</p>'}<div class="control-bottom-actions"><div><strong>Cadastro pontual</strong><span>Inclua uma loja individualmente, sem importar uma planilha.</span></div><button class="b p" id="nw-bottom">＋ Nova Loja</button></div>`;WIN=[-1,-1];paint(true);updSel();$('#vw').addEventListener('scroll',()=>{if(!$('#vw').r){$('#vw').r=1;requestAnimationFrame(()=>{$('#vw').r=0;paint()})}})}
 /* ---------- controle de frete ---------- */
@@ -214,6 +214,52 @@ if(t==='pdf'){if(rows.length>3000)toast('PDF limitado às primeiras 3.000 linhas
 if(t==='csv'){const h=Object.keys(rows[0]||{}),c=[h.join(';'),...rows.map(o=>h.map(k=>'"'+String(o[k]??'').replace(/"/g,'""')+'"').join(';'))].join('\n'),a=0;dl('controle_geral.csv','\ufeff'+c);return}
 if(!window.XLSX)return toast('Biblioteca Excel indisponível','err');const w=XLSX.utils.book_new();XLSX.utils.book_append_sheet(w,XLSX.utils.json_to_sheet(rows),'Controle');dl('controle_geral.xlsx',XLSX.write(w,{bookType:'xlsx',type:'array'}));toast('Excel gerado')}
 function rebuild(){FV++;DV++;if(TAB==='ctrl')showTab();else if(TAB==='dash')showTab()}
+/* ---------- importação histórica 2026 (isolada da Base de Lojas) ---------- */
+let HIST_PLAN=null;
+const histNorm=v=>NH(String(v??'').trim());
+const histVal=v=>{if(v===null||v===undefined||v==='')return'';if(typeof v==='number')return v;let s=String(v).trim().replace(/R\$\s?/gi,'').replace(/\s/g,'');if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else if(s.includes(','))s=s.replace(',','.');const n=Number(s);return Number.isFinite(n)?n:String(v).trim()};
+const histId=v=>String(v??'').trim();
+function parseHistorical(file){
+ if(!window.XLSX)throw new Error('Biblioteca Excel indisponível.');
+ const wb=XLSX.read(file,{type:'array',cellDates:true});
+ const sheetName=wb.SheetNames.find(n=>histNorm(n)==='dadosrecuperados');
+ if(!sheetName)throw new Error('Não encontrei a aba “Dados recuperados”. Use o arquivo Cruzamento_Base_2026_2027_REVISTO.xlsx.');
+ const data=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{defval:'',raw:true});
+ if(!data.length)throw new Error('A aba “Dados recuperados” está vazia.');
+ const headers=Object.keys(data[0]), hm={};headers.forEach(h=>hm[histNorm(h)]=h);
+ const required=['loja2027','bandeira2027','bkn2027','validacaobandeira','categoria','acao','statuspedido','id','empresa','valor','sr','observacoes','pr','pedido'];
+ const missing=required.filter(k=>!hm[k]);if(missing.length)throw new Error('Colunas ausentes na aba Dados recuperados: '+missing.join(', '));
+ const byCod=new Map(),byName=new Map();stores(R).forEach((rs,st)=>{const r=rs[0];if(r.cod){const k=histNorm(r.cod);if(!byCod.has(k))byCod.set(k,[]);byCod.get(k).push(st)}const k=histNorm(r.loja)+'|'+r.marca;if(!byName.has(k))byName.set(k,[]);byName.get(k).push(st)});
+ const plan={file:file.name,total:data.length,ready:[],skipBrand:[],noStore:[],noPair:[],duplicates:[],already:[],newLines:0,fillLines:0};
+ for(let rowIndex=0;rowIndex<data.length;rowIndex++){const o=data[rowIndex],g=k=>o[hm[k]]??'',brand=normBrand(g('bandeira2027'),g('loja2027')),valid=String(g('validacaobandeira')||'').trim().toUpperCase(),bkn=histId(g('bkn2027'));
+  if(valid.includes('DIVERGENTE')){plan.skipBrand.push({loja:g('loja2027'),bkn,reason:'Bandeira divergente no cruzamento'});continue}
+  let candidates=bkn?(byCod.get(histNorm(bkn))||[]):[];if(!candidates.length)candidates=byName.get(histNorm(g('loja2027'))+'|'+brand)||[];
+  if(candidates.length!==1){plan.noStore.push({loja:g('loja2027'),bkn,reason:candidates.length?'Mais de uma loja com o mesmo identificador':'Loja não localizada no Controle Geral'});continue}
+  const st=candidates[0],rs=stores(R).get(st)||[],sample=rs[0];
+  if(sample.marca!==brand){plan.skipBrand.push({loja:g('loja2027'),bkn,reason:'Bandeira do histórico diferente da loja cadastrada'});continue}
+  const cat=String(g('categoria')||'').trim(),acao=String(g('acao')||'').trim();if(!acao){plan.noPair.push({loja:g('loja2027'),cat,acao,reason:'Ação vazia no histórico'});continue}
+  const matches=rs.filter(r=>histNorm(r.cat)===histNorm(cat)&&histNorm(r.acao)===histNorm(acao));
+  const pr=histId(g('pr')),ped=histId(g('pedido')),emp=String(g('empresa')||'').trim(),valor=histVal(g('valor')),sr=String(g('sr')||'').trim(),obs=String(g('observacoes')||'').trim(),sp=String(g('statuspedido')||'').trim().toUpperCase(),sourceId=histId(g('id')),sourceRow='2026:row:'+String(rowIndex+2);
+  const fingerprint=[histNorm(st),histNorm(cat),histNorm(acao),histNorm(pr),histNorm(ped),histNorm(emp),String(valor)].join('|');
+  if(matches.some(r=>r.hist_source_id===sourceRow)){plan.duplicates.push({loja:g('loja2027'),cat,acao,pr,ped});continue}
+  const blank=matches.find(r=>!r.hist_source_id&&!r.pr&&!r.ped&&!r.emp&&!r.valor&&!r.sr&&!r.obs);
+  const target=blank?'fill':'new';if(target==='fill')plan.fillLines++;else plan.newLines++;
+  plan.ready.push({st,loja:sample.loja,marca:sample.marca,cat,acao,sp:(L.sp||[]).includes(sp)?sp:'',emp,valor,sr,obs,pr,ped,hist_source_id:sourceRow,hist_record_id:sourceId,hist_fingerprint:fingerprint,target,sourceId});
+ }
+ return plan;
+}
+function showHistPreview(plan){HIST_PLAN=plan;let d=$('#histdlg');if(!d){d=document.createElement('dialog');d.id='histdlg';d.className='hist-import-dialog';document.body.appendChild(d)}
+ const sample=[...plan.skipBrand,...plan.noStore,...plan.noPair].slice(0,8);
+ d.innerHTML=`<div class="hist-import-head"><div><span class="mu">PLANEJAMENTO ZAMP · MIGRAÇÃO</span><h2>Importação histórica 2026</h2><p>Arquivo: ${esc(plan.file)}</p></div><button class="b" id="hist-x">Fechar</button></div><div class="hist-kpis"><div><b>${plan.total}</b><span>Linhas analisadas</span></div><div><b>${plan.ready.length}</b><span>Prontas para importar</span></div><div><b>${plan.fillLines}</b><span>Linhas-base preenchidas</span></div><div><b>${plan.newLines}</b><span>Linhas adicionais</span></div><div><b>${plan.duplicates.length}</b><span>Já importadas deste arquivo</span></div></div><div class="hist-import-note"><b>Proteções:</b> a Base de Lojas não será alterada; registros com PR/pedido distintos permanecem separados; nenhuma informação operacional existente será sobrescrita; bandeiras divergentes e lojas não localizadas ficam fora da importação.</div><h3>Itens que precisam de conferência (${plan.skipBrand.length+plan.noStore.length+plan.noPair.length})</h3><div class="hist-review">${sample.length?sample.map(x=>`<div><b>${esc(x.loja||'Loja não identificada')}</b><span>${esc(x.reason||'Conferir correspondência')}</span></div>`).join(''):'<p class="mu">Nenhuma inconsistência de correspondência encontrada.</p>'}</div>${plan.skipBrand.length+plan.noStore.length+plan.noPair.length>sample.length?`<p class="mu">Exibindo ${sample.length} exemplos. Total em conferência: ${plan.skipBrand.length+plan.noStore.length+plan.noPair.length}.</p>`:''}<div class="hist-import-actions"><button class="b" id="hist-cancel">Cancelar</button><button class="b p" id="hist-confirm" ${plan.ready.length?'':'disabled'}>Importar ${plan.ready.length} registros</button></div>`;
+ d.showModal();}
+function applyHistoricalImport(){const p=HIST_PLAN;if(!p||!p.ready.length)return;if(!CLOUD.sb)return toast('Sem conexão com o Supabase. Conecte-se antes de importar para garantir o salvamento.','err');if(!can(PF.role,'loja'))return toast('Perfil sem permissão para importar histórico','warn');let added=0,filled=0;const byStore=stores(R);
+ for(const x of p.ready){const rs=byStore.get(x.st)||[],matches=rs.filter(r=>histNorm(r.cat)===histNorm(x.cat)&&histNorm(r.acao)===histNorm(x.acao));let r=x.target==='fill'?matches.find(y=>!y.hist_source_id&&!y.pr&&!y.ped&&!y.emp&&!y.valor&&!y.sr&&!y.obs):null;
+  if(r){filled++}else{const base=matches[0]||rs[0],siblings=matches.filter(y=>Number(y.n)>Number(base.n)&&Number(y.n)<Number(base.n)+1),frac=(siblings.length+1)/10000;const id='H'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);r={...base,id,st:x.st,n:(Number(base.n)||0)+frac,cat:x.cat,acao:x.acao,sp:'',emp:'',valor:'',sr:'',obs:'',pr:'',dpr:'',ped:'',dped:'',nota:'',snota:'',nfa:undefined};R.push(r);RM.set(r.id,r);rs.push(r);added++}
+  Object.assign(r,{sp:x.sp||r.sp||'',emp:x.emp,valor:x.valor,sr:x.sr,obs:x.obs,pr:x.pr,ped:x.ped,hist_source_id:x.hist_source_id||'',hist_fingerprint:x.hist_fingerprint});RM.set(r.id,r);dirty.add(r.id);
+  H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:r.loja,c:(r.cat||'')+' / '+(r.acao||''),k:'Importação histórica 2026',a:'',b:'PR '+(x.pr||'—')+' · Pedido '+(x.ped||'—')});
+ }
+ R.sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0));if(H.length>3000)H.length=3000;HIST_PLAN=null;$('#histdlg')?.close();FV++;DV++;sched();showTab();toast(`Histórico importado: ${filled} linhas-base preenchidas e ${added} linhas adicionais.`, 'ok');
+}
 /* ---------- importação ---------- */
 async function doImport(file){const dl=$('#ip'),bar=$('#ip_b'),tx=$('#ip_x'),ok=$('#ip_ok');$('#ip_t').textContent='Lendo arquivo…';bar.style.width='0';tx.textContent='';ok.disabled=true;dl.showModal();
 try{await new Promise(r=>setTimeout(r,30));const buf=await file.arrayBuffer(),wb=XLSX.read(buf,{cellDates:true});let rows=[],mp=null,ex=[];
@@ -298,6 +344,7 @@ if(!mine(e))return;
 if(t.id==='zbi-clear'){DASH_FILTER={marca:'',loja:''};return showTab()}
 if(t.id==='fr-clear'){FREIGHT_FILTER={marca:'',loja:'',status:''};FREIGHT_Q='';return showTab()}
 if(d.t){TAB=d.t;return showTab()}if(d.ex)return exp(d.ex);
+if(t.id==='hist-import'){if(!can(PF.role,'loja'))return toast('Somente Administrador ou Planejamento podem importar histórico','warn');return $('#hist-file').click()}if(t.id==='hist-x'||t.id==='hist-cancel'){HIST_PLAN=null;$('#histdlg')?.close();return}if(t.id==='hist-confirm')return applyHistoricalImport();
 if(t.id==='imb')return $('#imf').click();
 if(t.id==='mf'){const m=$('#mf2');m.style.display=m.style.display==='none'?'flex':'none';return}
 if(t.id==='cf'){F={};Q='';FV++;return showTab()}
@@ -311,13 +358,13 @@ if(t.id==='dp'){if(!can(PF.role,'loja'))return toast('Perfil sem permissão para
 if(t.id==='dx'){if(!can(PF.role,'loja'))return toast('Perfil sem permissão para excluir linhas','warn');ask('Excluir '+SEL.size+' linha(s) selecionada(s)? A exclusão fica registrada na auditoria.',()=>{const n=SEL.size;R=R.filter(r=>{if(SEL.has(r.id)){RM.delete(r.id);gone.add(r.id);dirty.delete(r.id);return false}return true});SEL.clear();H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(linhas)',c:n+' linha(s)',k:'exclusão',a:'existia',b:''});FV++;DV++;sched();paint(true);updSel();toast('Linhas excluídas')});return}
 if(t.id==='ba'){const k=$('#bk').value,v=$('#bv').value;let n=0,err='';SEL.forEach(id=>{const r=RM.get(id);if(!r)return;const x=chg(r,k,v,PF.role,PF.user);x?err=x:(n++,dirty.add(r.id))});DV++;sched();paint(true);return toast(err||n+' linhas atualizadas',err?'warn':'ok')}
 if(t.id==='nb_ok'){const c=$('#nb_c').value.trim().toUpperCase(),n=$('#nb_n').value.trim();if(!c||!n)return toast('Informe código e nome da bandeira','warn');if(MARCAS[c])return toast('Bandeira já existe','warn');MARCAS[c]=n;$('#n_marca').innerHTML=Object.entries(MARCAS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');sched();showTab();return toast('Bandeira adicionada: defina o template dela')}});
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
 if(t.id==='ro'){PF.role=t.value;savePrefs();if(MODE==='geral'&&TAB==='ctrl')paint(true);return}if(t.id==='us'){PF.user=t.value||'Usuário';savePrefs();return}
 if(!mine(e))return;
 if(d.dashf){DASH_FILTER[d.dashf]=t.value.trim();return showTab()}
 if(d.frId&&d.frK){saveFreightField(d.frId,d.frK,t.type==='checkbox'?t.checked:t.value);return}
 if(d.frFilter){FREIGHT_FILTER[d.frFilter]=t.value;return showTab()}
-if(t.id==='imf'&&t.files[0]){doImport(t.files[0]);t.value='';return}
+if(t.id==='hist-file'&&t.files[0]){try{const plan=parseHistorical(await t.files[0].arrayBuffer());showHistPreview({...plan,file:t.files[0].name})}catch(err){toast(err.message||'Falha ao analisar arquivo histórico','err')}finally{t.value=''}return} if(t.id==='imf'&&t.files[0]){doImport(t.files[0]);t.value='';return}
 if(d.f){F[d.f]=t.value;FV++;$('#vw').scrollTop=0;paint(true);return updSel()}
 if(t.classList.contains('sc')){tgl(SEL,d.i,t.checked);return updSel()}
 if(t.id==='sa'){filtered().forEach(r=>tgl(SEL,r.id,t.checked));paint(true);return updSel()}
