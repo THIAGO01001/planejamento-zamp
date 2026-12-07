@@ -1,0 +1,29 @@
+PLANEJAMENTO ZAMP — ATUALIZAÇÃO CONSOLIDADA
+
+Arquivos principais:
+- app.js: regras de importação, Controle Geral, Dashboard e interface
+- styles.css: estilos existentes
+- cloud.js: persistência Supabase/autosave (mantido)
+- schema.sql: estrutura existente do banco (mantido)
+- index.html, build.js, config.js, package.json, vercel.json
+- senha.html e documentação
+- assets/brand-logos: imagens originais de referência (os logos usados pela interface já estão embutidos no app.js)
+
+Correções incluídas:
+1. Removeu números fracionários da ordenação de linhas. A coluna pendencias.n é integer no Supabase; duplicação manual e importação histórica agora renumeram as linhas com inteiros.
+2. Dashboard consolida lojas pelo BKN normalizado (ou nome + bandeira quando não há BKN) e mostra um mesmo número de pedido uma vez por loja dentro da mesma célula/equipamento. O KPI de pedidos conta loja + número do pedido únicos.
+3. Importação do histórico 2026 permanece separada da importação da Base de Lojas e o botão foi movido para a aba Base de Lojas, ao lado de Importar Excel da base.
+4. Importação da Base de Lojas usa BKN normalizado + bandeira; se não houver BKN correspondente, usa nome normalizado + bandeira.
+5. Antes de alimentar o Controle Geral pela Base de Lojas, grupos de lojas duplicados pelo mesmo BKN/nome e bandeira são consolidados. Linhas operacionais com PR ou pedido diferentes são preservadas. Registros operacionais só são removidos entre grupos de loja duplicados quando todos os campos relevantes são idênticos (categoria, ação, status, PR, pedido, fornecedor, valor, SR, observações e origem histórica). Linhas de template vazias são consolidadas pelo maior número de ocorrências de cada categoria/ação/analista entre os grupos duplicados.
+6. PRs ou números de pedido diferentes permanecem como registros separados no Controle Geral. Não soma valores nem substitui pedidos distintos.
+
+PUBLICAÇÃO:
+- Substituir os arquivos do projeto na raiz do repositório GitHub.
+- Não executar schema.sql: não houve alteração de esquema do banco.
+- Manter as variáveis SUPABASE_URL e SUPABASE_ANON_KEY já cadastradas na Vercel.
+- A Vercel executa node build.js e publica dist/.
+
+VALIDAÇÃO:
+- JavaScript verificado com node --check.
+- Build local executado.
+- A gravação real no Supabase e a conferência dos registros existentes dependem do deploy e do teste no ambiente do usuário.
