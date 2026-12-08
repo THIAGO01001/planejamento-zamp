@@ -103,12 +103,12 @@ if(k==='nota'){const f=r.nfa,ed=can(ro,k);return`<div style="display:flex;align-
 if(t==='emp')return`<input ${a} list="dl_emp" value="${esc(v)}">`;if(t==='dt')return`<input type="date" ${a} value="${v}">`;if(t==='ck')return`<input type="checkbox" ${a} ${v?'checked':''} style="width:16px;height:16px;accent-color:var(--g)">`;if(t==='tx'||t==='nu')return`<input ${a} value="${esc(disp(r,k))}">`;
 const o=t==='mc'?Object.keys(MARCAS):(L[t]||[]).map(String);if(v&&!o.includes(String(v)))o.push(String(v));return`<select ${a}><option value=""></option>${o.map(x=>`<option value="${esc(x)}"${x===String(v)?' selected':''}>${esc(t==='mc'?MARCAS[x]:x)}</option>`).join('')}</select>`}
 const rowH=(r,cs,ro)=>{const l=light(r);return`<tr data-id="${r.id}"><td style="width:34px;text-align:center"><input type="checkbox" class="sc" data-i="${r.id}"${SEL.has(r.id)?' checked':''}></td><td title="${LBL[l]}"><i class="d ${l}"></i></td>${cs.map(c=>`<td>${cellH(r,c,ro)}</td>`).join('')}<td></td></tr>`};
-function filtered(){const k=JSON.stringify([F,Q,FV]);if(k!==FK){FR=filt(R,F,Q).filter(r=>!isFZStore(r.loja));FK=k}return FR}
+function filtered(){const k=JSON.stringify([F,Q,FV,CTRL_SORT]);if(k!==FK){FR=filt(R,F,Q).filter(r=>!isFZStore(r.loja));if(CTRL_SORT)FR.sort((a,b)=>((a.inaug||'9999-12-31').localeCompare(b.inaug||'9999-12-31')*CTRL_SORT)||((Number(a.n)||0)-(Number(b.n)||0)));FK=k}return FR}
 function paint(force,all){const w=$('#vw'),tb=$('#tb');if(!w||!tb)return;const rows=filtered(),n=rows.length;let s=0,e=n;if(!all){const vh=w.clientHeight||600;s=Math.max(0,Math.floor(w.scrollTop/RH)-8);e=Math.min(n,s+Math.ceil(vh/RH)+16)}else e=Math.min(n,3000);
 if(!force&&!all&&s===WIN[0]&&e===WIN[1])return;WIN=[s,e];const a=document.activeElement,f=a&&a.dataset&&a.dataset.k?[a.dataset.i,a.dataset.k]:null,cs=cols(),ro=PF.role;
 tb.innerHTML=(s?`<tr style="height:${s*RH}px"><td colspan="99"></td></tr>`:'')+rows.slice(s,e).map(r=>rowH(r,cs,ro)).join('')+(!all&&e<n?`<tr style="height:${(n-e)*RH}px"><td colspan="99"></td></tr>`:'');
 if(f){const el=tb.querySelector(`[data-i="${f[0]}"][data-k="${f[1]}"]`);if(el)el.focus({preventScroll:true})}$('#cn').textContent=n.toLocaleString('pt-BR')+' linhas · '+SEL.size+' selecionadas';if(force)updTot()}
-function headH(){const cs=cols(),tw=34+50+cs.reduce((x,c)=>x+cw(c),0)+60;return`<table style="table-layout:fixed;width:${tw}px"><colgroup><col style="width:34px"><col style="width:50px">${cs.map(c=>`<col style="width:${cw(c)}px">`).join('')}<col style="width:60px"></colgroup><thead><tr><th><input type="checkbox" id="sa"></th><th>Prazo</th>${cs.map(c=>`<th draggable="true" data-th="${c[0]}" title="Arraste para reordenar">${esc(c[1])}${c[0].startsWith('x_')?` <a data-xc="${c[0]}" style="cursor:pointer;color:var(--r)" title="Excluir coluna">✕</a>`:''}</th>`).join('')}<th><button class="b" id="ac" title="Nova coluna">+</button></th></tr></thead><tbody id="tb"></tbody></table>`}
+function headH(){const cs=cols(),tw=34+50+cs.reduce((x,c)=>x+cw(c),0)+60;return`<table style="table-layout:fixed;width:${tw}px"><colgroup><col style="width:34px"><col style="width:50px">${cs.map(c=>`<col style="width:${cw(c)}px">`).join('')}<col style="width:60px"></colgroup><thead><tr><th><input type="checkbox" id="sa"></th><th>Prazo</th>${cs.map(c=>`<th draggable="true" data-th="${c[0]}" title="Arraste para reordenar">${esc(c[1])}${c[0]==='inaug'?' '+(CTRL_SORT===1?'▲':CTRL_SORT===-1?'▼':'↕'):''}${c[0].startsWith('x_')?` <a data-xc="${c[0]}" style="cursor:pointer;color:var(--r)" title="Excluir coluna">✕</a>`:''}</th>`).join('')}<th><button class="b" id="ac" title="Nova coluna">+</button></th></tr></thead><tbody id="tb"></tbody></table>`}
 const BF=['sp','emp','anal','snota','tfrete','pmo','frete1','frete2','coord','aobra'];
 function updSel(){updTot();const s=$('#sb');if(!s)return;$('#cn').textContent=filtered().length.toLocaleString('pt-BR')+' linhas · '+SEL.size+' selecionadas';s.innerHTML=SEL.size?`<button class="b" id="dp">⧉ Duplicar (${SEL.size})</button><button class="b" id="dx" style="color:var(--r)">🗑 Excluir (${SEL.size})</button><select id="bk">${BF.map(k=>`<option value="${k}">${ALL().find(c=>c[0]===k)[1]}</option>`).join('')}</select><input id="bv" list="dl_emp" placeholder="Novo valor" style="width:140px"><button class="b p" id="ba">Aplicar</button>`:''}
 let OM=[-1,null];function optsOf(k){if(OM[0]!==DV){OM=[DV,{}]}if(OM[1][k])return OM[1][k];const s=new Set();R.forEach(r=>{if(k==='resp'){[r.anal,r.aobra,r.coord].forEach(x=>x&&s.add(x))}else{const v=gv(r,k);v&&s.add(v)}});return OM[1][k]=[...s].sort()}
@@ -117,7 +117,7 @@ function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Bu
 <div class="tb"><span class="mu" id="cn"></span><span style="flex:1"></span><span id="sb" class="tb" style="margin:0"></span><button class="b" data-ex="xlsx">Excel</button><button class="b" data-ex="csv">CSV</button><button class="b" data-ex="pdf">PDF</button></div>
 <datalist id="dl_emp">${(L.emp||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="w" id="vw">${headH()}</div><div id="tt" class="c"></div>${R.length?'':'<p class="mu">Nenhuma loja cadastrada ainda.</p>'}<div class="control-bottom-actions"><div><strong>Cadastro pontual</strong><span>Inclua uma loja individualmente, sem importar uma planilha.</span></div><button class="b p" id="nw-bottom">＋ Nova Loja</button></div>`;WIN=[-1,-1];paint(true);updSel();$('#vw').addEventListener('scroll',()=>{if(!$('#vw').r){$('#vw').r=1;requestAnimationFrame(()=>{$('#vw').r=0;paint()})}})}
 /* ---------- controle de frete ---------- */
-let FREIGHT_FILTER={marca:'',loja:'',status:'',acao:''}, FREIGHT_Q='';
+let FREIGHT_FILTER={marca:'',loja:'',status:'',acao:''}, FREIGHT_Q='', FREIGHT_SORT=0, CTRL_SORT=0;
 const FREIGHT_SCOPE=[
  ['AR CONDICIONADO','AR CONDICIONADO','THIAGO'],
  ['CÂMARA FRIA','CÂMARA FRIA','THIAGO'],
@@ -156,7 +156,7 @@ function freightRows(){
   (!FREIGHT_FILTER.status||r.sp===FREIGHT_FILTER.status)&&
   (!FREIGHT_FILTER.acao||NH((r.acao||r.cat||''))===FREIGHT_FILTER.acao)&&
   (!q||[r.loja,r.cod,r.cat,r.acao,r.ped,r.sp].join(' ').toLocaleLowerCase('pt-BR').includes(q))
- ).sort((a,b)=>(a.loja||'').localeCompare(b.loja||'','pt-BR')||(a.cat||'').localeCompare(b.cat||'','pt-BR')||(a.acao||'').localeCompare(b.acao||'','pt-BR'));
+ ).sort((a,b)=>{const d=FREIGHT_SORT?((a.inaug||'9999-12-31').localeCompare(b.inaug||'9999-12-31')*FREIGHT_SORT):0;return d||(a.loja||'').localeCompare(b.loja||'','pt-BR')||(a.cat||'').localeCompare(b.cat||'','pt-BR')||(a.acao||'').localeCompare(b.acao||'','pt-BR')});
 }
 function freightPage(){
  const rows=freightRows(), scopeRows=R.filter(inFreightScope), brands=[...new Set(scopeRows.map(r=>r.marca).filter(Boolean))].sort(), shops=[...new Set(scopeRows.map(r=>r.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
@@ -178,7 +178,7 @@ function freightPage(){
   <button class="b" id="fr-clear">Limpar filtros</button>
  </div>
  <div class="fr-table-wrap"><table class="fr-table"><thead><tr>
- <th>Loja / bandeira</th><th>Equipamento / item</th><th>Responsável</th><th>Status do pedido</th><th>Nº pedido</th><th>NF PRODUTO</th><th>Previsão de produção</th><th>Produzido</th><th>Coletado em</th><th>Previsão de frete 1</th><th>Inauguração</th><th>Entregue na loja</th>
+ <th>Loja / bandeira</th><th>Equipamento / item</th><th>Responsável</th><th>Status do pedido</th><th>Nº pedido</th><th>NF PRODUTO</th><th>Previsão de produção</th><th>Produzido</th><th>Coletado em</th><th>Previsão de frete 1</th><th><button type="button" class="fr-sort" id="fr-sort-inaug" title="Ordenar por inauguração">Inauguração ${FREIGHT_SORT===1?"▲":FREIGHT_SORT===-1?"▼":"↕"}</button></th><th>Entregue na loja</th>
  </tr></thead><tbody>${rows.map(r=>`<tr>
  <td class="fr-shop"><b>${esc(r.loja||'—')}</b><span>${esc(MARCAS[r.marca]||r.marca||'—')}${r.cod?' · '+esc(r.cod):''}</span></td>
  <td class="fr-equipment"><b>${esc(r.cat||'—')}</b><span>${esc(r.acao||'')}</span></td>
@@ -416,6 +416,8 @@ H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:nome,c:'(loja)',k:'c
 if(!mine(e)&&!(MODE==='base'&&['hist-import','hist-confirm','hist-x','hist-cancel'].includes(t.id)))return;
 if(t.id==='zbi-clear'){DASH_FILTER={marca:'',loja:'',analista:'',acao:''};return showTab()}
 if(t.id==='fr-clear'){FREIGHT_FILTER={marca:'',loja:'',status:'',acao:''};FREIGHT_Q='';return showTab()}
+if(t.id==='fr-sort-inaug'){FREIGHT_SORT=FREIGHT_SORT===1?-1:1;return showTab()}
+if(d.th==='inaug'&&MODE==='geral'&&TAB==='ctrl'){CTRL_SORT=CTRL_SORT===1?-1:1;FK='';const w=$('#vw'),sl=w?.scrollLeft||0;paint(true);if(w)w.scrollLeft=sl;return}
 if(d.t){TAB=d.t;return showTab()}if(d.ex)return exp(d.ex);
 if(t.id==='fr-sheet-toggle'){const menu=$('#fr-sheet-menu');if(menu){menu.hidden=!menu.hidden;t.setAttribute('aria-expanded',String(!menu.hidden))}return}
 if(t.id==='fr-export'){try{exportFreightExcel()}catch(err){toast(err.message||'Falha ao exportar Excel','err')}$('#fr-sheet-menu').hidden=true;$('#fr-sheet-toggle')?.setAttribute('aria-expanded','false');return}
