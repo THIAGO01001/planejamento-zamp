@@ -193,3 +193,25 @@ textarea{width:100%;height:170px;background:var(--sf);border:1px solid var(--bd)
 #vw th[data-th="inaug"]:hover{color:var(--ac);background:color-mix(in srgb,var(--ac) 8%,var(--bg))}
 .fr-sort{border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-transform:inherit;letter-spacing:inherit;cursor:pointer;padding:0;white-space:nowrap}
 .fr-sort:hover{color:#bfdbfe}
+
+
+/* Controle Geral: congelamento das colunas iniciais para manter LOJA/SITE visível */
+#vw th:nth-child(1), #vw td:nth-child(1){
+  position:sticky; left:0; z-index:5; background:var(--sf);
+}
+#vw th:nth-child(2), #vw td:nth-child(2){
+  position:sticky; left:34px; z-index:5; background:var(--sf);
+}
+#vw th[data-th="loja"], #vw td:nth-child(3){
+  position:sticky; left:84px; z-index:6; background:var(--sf);
+  box-shadow:2px 0 4px rgba(15,23,42,.08);
+}
+#vw thead th:nth-child(1), #vw thead th:nth-child(2), #vw thead th[data-th="loja"]{
+  background:var(--bg); z-index:8;
+}
+#vw tbody td:nth-child(1), #vw tbody td:nth-child(2), #vw tbody td:nth-child(3){
+  background:var(--sf);
+}
+#vw tbody tr:hover td:nth-child(1), #vw tbody tr:hover td:nth-child(2), #vw tbody tr:hover td:nth-child(3){
+  background:color-mix(in srgb,var(--ac) 6%,var(--sf));
+}
