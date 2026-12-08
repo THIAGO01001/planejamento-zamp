@@ -117,7 +117,7 @@ function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Bu
 <div class="tb"><span class="mu" id="cn"></span><span style="flex:1"></span><span id="sb" class="tb" style="margin:0"></span><button class="b" data-ex="xlsx">Excel</button><button class="b" data-ex="csv">CSV</button><button class="b" data-ex="pdf">PDF</button></div>
 <datalist id="dl_emp">${(L.emp||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="w" id="vw">${headH()}</div><div id="tt" class="c"></div>${R.length?'':'<p class="mu">Nenhuma loja cadastrada ainda.</p>'}<div class="control-bottom-actions"><div><strong>Cadastro pontual</strong><span>Inclua uma loja individualmente, sem importar uma planilha.</span></div><button class="b p" id="nw-bottom">＋ Nova Loja</button></div>`;WIN=[-1,-1];paint(true);updSel();$('#vw').addEventListener('scroll',()=>{if(!$('#vw').r){$('#vw').r=1;requestAnimationFrame(()=>{$('#vw').r=0;paint()})}})}
 /* ---------- controle de frete ---------- */
-let FREIGHT_FILTER={marca:'',loja:'',status:''}, FREIGHT_Q='';
+let FREIGHT_FILTER={marca:'',loja:'',status:'',acao:''}, FREIGHT_Q='';
 const FREIGHT_SCOPE=[
  ['AR CONDICIONADO','AR CONDICIONADO','THIAGO'],
  ['CÂMARA FRIA','CÂMARA FRIA','THIAGO'],
@@ -154,6 +154,7 @@ function freightRows(){
   (!FREIGHT_FILTER.marca||r.marca===FREIGHT_FILTER.marca)&&
   (!FREIGHT_FILTER.loja||String(r.loja||'').toLocaleLowerCase('pt-BR').includes(FREIGHT_FILTER.loja.toLocaleLowerCase('pt-BR')))&&
   (!FREIGHT_FILTER.status||r.sp===FREIGHT_FILTER.status)&&
+  (!FREIGHT_FILTER.acao||NH((r.acao||r.cat||''))===FREIGHT_FILTER.acao)&&
   (!q||[r.loja,r.cod,r.cat,r.acao,r.ped,r.sp].join(' ').toLocaleLowerCase('pt-BR').includes(q))
  ).sort((a,b)=>(a.loja||'').localeCompare(b.loja||'','pt-BR')||(a.cat||'').localeCompare(b.cat||'','pt-BR')||(a.acao||'').localeCompare(b.acao||'','pt-BR'));
 }
@@ -162,16 +163,18 @@ function freightPage(){
  const edit=!RO&&can(PF.role,'frete_prevprod');
  const done=rows.filter(r=>r.frete_entregue).length, produced=rows.filter(r=>r.frete_produzido).length;
  const statusOpts=[...new Set(scopeRows.map(r=>r.sp).filter(Boolean))].sort();
+ const actionOpts=[...new Map(scopeRows.map(r=>[NH(r.acao||r.cat||''),(r.acao||r.cat||'').trim()])).entries()].filter(x=>x[0]&&x[1]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
  const dateInput=(r,k,label)=>`<input aria-label="${label}" type="date" data-fr-id="${r.id}" data-fr-k="${k}" value="${esc(r[k]||'')}" ${edit?'':'disabled'}>`;
  const checkInput=(r,k,label)=>`<label class="fr-check" title="${label}"><input type="checkbox" data-fr-id="${r.id}" data-fr-k="${k}" ${r[k]?'checked':''} ${edit?'':'disabled'}><span></span></label>`;
  return `<section class="freight-page">
- <div class="fr-head"><div><span class="fr-kicker">PLANEJAMENTO ZAMP · LOGÍSTICA</span><h2>Controle de Frete</h2><p>Acompanhamento por loja e por equipamento. Dados operacionais sincronizados com a aba Controle.</p></div><div class="fr-live"><i></i> Dados vinculados ao Controle</div></div>
+ <div class="fr-head"><div><span class="fr-kicker">PLANEJAMENTO ZAMP · LOGÍSTICA</span><h2>Controle de Frete</h2><p>Acompanhamento por loja e por equipamento. Dados operacionais sincronizados com a aba Controle.</p></div><div class="fr-live"><i></i> Dados vinculados ao Controle</div><div><button class="b p" id="fr-import">📥 Importar Excel – Frete 1</button><input type="file" id="fr-file" hidden accept=".xlsx,.xls"></div></div>
  <div class="fr-kpis"><div><span>Itens filtrados</span><b>${rows.length}</b></div><div><span>Produzidos</span><b>${produced}</b></div><div><span>Entregues na loja</span><b>${done}</b></div><div><span>Pendentes de entrega</span><b>${Math.max(0,rows.length-done)}</b></div></div>
  <div class="fr-filters">
   <label>Buscar loja / equipamento / pedido<input id="fr-q" placeholder="Digite para pesquisar..." value="${esc(FREIGHT_Q)}"></label>
   <label>Bandeira<select data-fr-filter="marca"><option value="">Todas</option>${brands.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.marca===x?'selected':''}>${esc(MARCAS[x]||x)}</option>`).join('')}</select></label>
   <label>Loja<select data-fr-filter="loja"><option value="">Todas as lojas</option>${shops.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.loja===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
   <label>Status do pedido<select data-fr-filter="status"><option value="">Todos</option>${statusOpts.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.status===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <label>Ação / equipamento<select data-fr-filter="acao"><option value="">Todas</option>${actionOpts.map(([k,x])=>`<option value="${k}" ${FREIGHT_FILTER.acao===k?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
   <button class="b" id="fr-clear">Limpar filtros</button>
  </div>
  <div class="fr-table-wrap"><table class="fr-table"><thead><tr>
@@ -186,11 +189,21 @@ function freightPage(){
  <td>${dateInput(r,'frete_prevprod','Previsão de produção')}</td>
  <td class="fr-center">${checkInput(r,'frete_produzido','Produzido')}</td>
  <td>${dateInput(r,'frete_coletado','Data da coleta')}</td>
- <td>${dateInput(r,'frete_prevdata','Previsão de frete')}</td>
+ <td><input type="date" aria-label="Previsão de frete importada" value="${esc(r.frete_prevdata||'')}" disabled title="Data preenchida pela importação de Frete 1"></td>
  <td class="fr-center">${checkInput(r,'frete_entregue','Entregue na loja')}</td>
  </tr>`).join('')||`<tr><td colspan="11" class="fr-empty">Nenhum item encontrado para os filtros selecionados.</td></tr>`}</tbody></table></div>
- <p class="fr-note">O status do pedido, o número do pedido, a loja e a bandeira são puxados automaticamente do Controle. A previsão de frete é preenchida pela equipe nesta aba. As datas e confirmações são salvas no mesmo registro.</p>
+ <p class="fr-note">O status do pedido, o número do pedido, a loja e a bandeira são puxados automaticamente do Controle. A previsão de frete é preenchida pela importação do Excel (campo Frete 1) e fica bloqueada para edição manual.</p>
  </section>`;
+}
+async function importFreightDates(file){
+ if(!window.XLSX)throw new Error('Biblioteca Excel indisponível.');
+ const wb=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:true});let records=[];
+ for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{defval:'',raw:true});if(!rows.length)continue;const headers=Object.keys(rows[0]);const find=terms=>headers.find(h=>terms.includes(NH(h)));const storeH=find(['loja','nomedaloja','nome','site','store']);const bknH=find(['bkn','codigoloja','codloja']);const dateH=find(['frete1','datafrete1','previsaodefrete1','frete1previsto','frete1data']);if(storeH&&dateH){records=rows.map(x=>({loja:String(x[storeH]||'').trim(),bkn:bknH?String(x[bknH]||'').trim():'',date:x[dateH]})).filter(x=>(x.loja||x.bkn)&&x.date!==''&&x.date!=null);break}}
+ if(!records.length)throw new Error('Não encontrei dados. A planilha precisa ter Loja (ou BKN) e Frete 1 (data).');
+ const toISO=v=>{if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);if(typeof v==='number'){const d=XLSX.SSF.parse_date_code(v);if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}const s=String(v).trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);const m=s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''};
+ let updated=0,notFound=0;const byBkn=new Map();R.forEach(r=>{if(r.cod){const k=NH(r.cod);if(!byBkn.has(k))byBkn.set(k,[]);byBkn.get(k).push(r)}});
+ records.forEach(x=>{const date=toISO(x.date);if(!date)return;let matches=x.bkn?byBkn.get(NH(x.bkn))||[]:[];if(!matches.length&&x.loja)matches=R.filter(r=>NH(r.loja)===NH(x.loja));const storeIds=new Set(matches.map(r=>r.st));if(!storeIds.size){notFound++;return}matches.forEach(r=>{if(r.frete_prevdata!==date){r.frete_prevdata=date;touch(r);updated++}})});
+ H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(importação de frete)',c:file.name,k:'Frete 1',a:'',b:`${updated} registros atualizados; ${notFound} lojas não localizadas`});if(H.length>3000)H.length=3000;sched();showTab();toast(`Importação concluída: ${updated} registros atualizados; ${notFound} lojas não localizadas`,'ok');
 }
 function saveFreightField(id,k,value){
  const r=RM.get(id);if(!r)return;
@@ -207,12 +220,14 @@ function saveFreightField(id,k,value){
 const cnt=(a,f)=>a.reduce((o,r)=>{const k=f(r)||'(vazio)';o[k]=(o[k]||0)+1;return o},{});
 const bars=o=>{const m=Math.max(1,...Object.values(o));return Object.entries(o).map(([k,v])=>`<div class="bar"><em title="${esc(k)}">${esc(k)}</em><u style="width:${v/m*100}%;min-width:3px"></u>${v.toLocaleString('pt-BR')}</div>`).join('')||'<span class="mu">Sem dados</span>'};
 const money=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
-let DASH_FILTER={marca:'',loja:''};
+let DASH_FILTER={marca:'',loja:'',analista:'',acao:''};
 function dash(){
  const dashboardGroups=new Map();stores(R).forEach(rs=>{const key=storeIdentityKey(rs[0]);if(!dashboardGroups.has(key))dashboardGroups.set(key,[]);dashboardGroups.get(key).push(...rs)});const grouped=[...dashboardGroups.values()];
  const brands=[...new Set(grouped.map(a=>a[0].marca).filter(Boolean))].sort();
+ const analysts=[...new Set(R.map(r=>(r.aobra||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const actionOpts=[...new Map(R.map(r=>[NH((r.acao||r.cat||'')),(r.acao||r.cat||'').trim()])).entries()].filter(x=>x[0]&&x[1]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
  const allNames=[...new Set(grouped.map(a=>a[0].loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- const selected=grouped.filter(a=>(!DASH_FILTER.marca||a[0].marca===DASH_FILTER.marca)&&(!DASH_FILTER.loja||(a[0].loja||'').toLocaleLowerCase('pt-BR').includes(DASH_FILTER.loja.toLocaleLowerCase('pt-BR'))));
+ const selected=grouped.map(items=>items.filter(r=>(!DASH_FILTER.analista||NH(r.aobra||'')===NH(DASH_FILTER.analista))&&(!DASH_FILTER.acao||NH(r.acao||r.cat||'')===DASH_FILTER.acao))).filter(items=>items.length&&( !DASH_FILTER.marca||items[0].marca===DASH_FILTER.marca)&&(!DASH_FILTER.loja||(items[0].loja||'').toLocaleLowerCase('pt-BR').includes(DASH_FILTER.loja.toLocaleLowerCase('pt-BR'))));
  const equipment=[...new Set(R.map(r=>(r.acao||r.cat||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const rows=selected.map(items=>({meta:items[0],items})).sort((a,b)=>(a.meta.loja||'').localeCompare(b.meta.loja||'','pt-BR'));
  const statusClass=v=>{const s=String(v||'').toUpperCase();if(!s)return'empty';if(s==='CANCELADO')return'cancel';if(s==='PEDIDO ENVIADO')return'done';if(s==='CRIAR PR'||s==='ORÇAMENTO'||s==='SOURCING')return'pending';if(s.includes('APROVA'))return'warning';if(s==='ANDAMENTO'||s==='PR EM COMPOSIÇÃO'||s==='REQUISITADO')return'progress';return'neutral'};
@@ -223,7 +238,7 @@ function dash(){
  const cards=[['Lojas exibidas',selected.length],['Equipamentos / ações',equipment.length],['Com número de pedido',withOrder],['Registros no controle',flat.length]];
  return `<section class="zbi">
  <div class="zbi-head"><div><span class="zbi-kicker">ZAMP · VISÃO EXECUTIVA</span><h2>Painel de acompanhamento das lojas</h2><p>Visão consolidada e vinculada ao Controle Geral. Para alterar informações, utilize a aba Controle.</p></div><div class="zbi-live"><i></i> Base sincronizada</div></div>
- <div class="zbi-filters"><label>Bandeira<select data-dashf="marca"><option value="">Todas as bandeiras</option>${brands.map(x=>`<option value="${esc(x)}"${DASH_FILTER.marca===x?' selected':''}>${esc(MARCAS[x]||x)}</option>`).join('')}</select></label><label>Nome da loja<input data-dashf="loja" placeholder="Buscar loja..." value="${esc(DASH_FILTER.loja)}" list="zbi-store-list"><datalist id="zbi-store-list">${allNames.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label><button class="b" id="zbi-clear">Limpar filtros</button><span class="zbi-result">${selected.length} lojas encontradas</span></div>
+ <div class="zbi-filters"><label>Bandeira<select data-dashf="marca"><option value="">Todas as bandeiras</option>${brands.map(x=>`<option value="${esc(x)}"${DASH_FILTER.marca===x?' selected':''}>${esc(MARCAS[x]||x)}</option>`).join('')}</select></label><label>Nome da loja<input data-dashf="loja" placeholder="Buscar loja..." value="${esc(DASH_FILTER.loja)}" list="zbi-store-list"><datalist id="zbi-store-list">${allNames.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label><label>Analista de obra<select data-dashf="analista"><option value="">Todos</option>${analysts.map(x=>`<option value="${esc(x)}"${DASH_FILTER.analista===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Ação / equipamento<select data-dashf="acao"><option value="">Todas</option>${actionOpts.map(([k,x])=>`<option value="${k}"${DASH_FILTER.acao===k?' selected':''}>${esc(x)}</option>`).join('')}</select></label><button class="b" id="zbi-clear">Limpar filtros</button><span class="zbi-result">${selected.length} lojas encontradas</span></div>
  <div class="zbi-kpis">${cards.map(c=>`<div class="zbi-kpi"><span>${c[0]}</span><b>${c[1].toLocaleString('pt-BR')}</b></div>`).join('')}</div>
  <div class="zbi-legend"><b>Status do controle</b>${Object.entries(statCounts).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span><i class="zleg ${statusClass(k)}"></i>${esc(k)} <strong>${v}</strong></span>`).join('')}</div>
  <div class="zbi-table-wrap"><table class="zbi-table"><thead><tr><th class="zbi-store-col">LOJA / BANDEIRA</th>${equipment.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(({meta,items})=>`<tr><th class="zbi-store-col"><b>${esc(meta.loja||'Loja sem nome')}</b><span>${esc(MARCAS[meta.marca]||meta.marca||'Bandeira não informada')}${meta.cod?' · '+esc(meta.cod):''}</span></th>${equipment.map(eq=>`<td>${cell(items.filter(r=>(r.acao||r.cat||'').trim()===eq))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${equipment.length+1}" class="zbi-no-data">Nenhuma loja encontrada para os filtros selecionados.</td></tr>`}</tbody></table></div>
@@ -379,10 +394,10 @@ if(R.some(r=>(cod&&NH(r.cod)===NH(cod))||(nn(r.loja)===nn(nome)&&r.marca===marca
 const id='S'+Date.now().toString(36),rs=newRows({nome,cod,marca,cid:$('#n_cid').value,uf:$('#n_uf').value,inaug:$('#n_inaug').value,iniobra:$('#n_ini').value,pmo:$('#n_pmo').value},id);rs.forEach(r=>{r.n=++SEQ;R.push(r);RM.set(r.id,r);dirty.add(r.id)});
 H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:nome,c:'(loja)',k:'criação',a:'',b:rs.length+' linhas'});$('#dl').close();F={loja:nome};TAB='ctrl';rebuild();sched();return toast(getTpl(marca)?rs.length+' linhas criadas pelo template '+MARCAS[marca]:'Sem template para '+MARCAS[marca]+': criada 1 linha em branco. Defina o template em Listas & templates.')}
 if(!mine(e)&&!(MODE==='base'&&['hist-import','hist-confirm','hist-x','hist-cancel'].includes(t.id)))return;
-if(t.id==='zbi-clear'){DASH_FILTER={marca:'',loja:''};return showTab()}
-if(t.id==='fr-clear'){FREIGHT_FILTER={marca:'',loja:'',status:''};FREIGHT_Q='';return showTab()}
+if(t.id==='zbi-clear'){DASH_FILTER={marca:'',loja:'',analista:'',acao:''};return showTab()}
+if(t.id==='fr-clear'){FREIGHT_FILTER={marca:'',loja:'',status:'',acao:''};FREIGHT_Q='';return showTab()}
 if(d.t){TAB=d.t;return showTab()}if(d.ex)return exp(d.ex);
-if(t.id==='hist-import'){if(!can(PF.role,'loja'))return toast('Somente Administrador ou Planejamento podem importar histórico','warn');return $('#hist-file').click()}if(t.id==='hist-x'||t.id==='hist-cancel'){HIST_PLAN=null;$('#histdlg')?.close();return}if(t.id==='hist-confirm')return applyHistoricalImport();
+if(t.id==='fr-import'){if(!can(PF.role,'frete_prevdata'))return toast('Seu perfil não tem permissão para importar previsão de frete','warn');return $('#fr-file').click()}if(t.id==='hist-import'){if(!can(PF.role,'loja'))return toast('Somente Administrador ou Planejamento podem importar histórico','warn');return $('#hist-file').click()}if(t.id==='hist-x'||t.id==='hist-cancel'){HIST_PLAN=null;$('#histdlg')?.close();return}if(t.id==='hist-confirm')return applyHistoricalImport();
 if(t.id==='imb')return $('#imf').click();
 if(t.id==='mf'){const m=$('#mf2');m.style.display=m.style.display==='none'?'flex':'none';return}
 if(t.id==='cf'){F={};Q='';FV++;return showTab()}
@@ -402,7 +417,7 @@ if(!mine(e)&&!(MODE==='base'&&t.id==='hist-file'))return;
 if(d.dashf){DASH_FILTER[d.dashf]=t.value.trim();return showTab()}
 if(d.frId&&d.frK){saveFreightField(d.frId,d.frK,t.type==='checkbox'?t.checked:t.value);return}
 if(d.frFilter){FREIGHT_FILTER[d.frFilter]=t.value;return showTab()}
-if(t.id==='hist-file'&&t.files[0]){try{const plan=parseHistorical(await t.files[0].arrayBuffer());showHistPreview({...plan,file:t.files[0].name})}catch(err){toast(err.message||'Falha ao analisar arquivo histórico','err')}finally{t.value=''}return} if(t.id==='imf'&&t.files[0]){doImport(t.files[0]);t.value='';return}
+if(t.id==='fr-file'&&t.files[0]){try{await importFreightDates(t.files[0])}catch(err){toast(err.message||'Falha ao importar Frete 1','err')}finally{t.value=''}return}if(t.id==='hist-file'&&t.files[0]){try{const plan=parseHistorical(await t.files[0].arrayBuffer());showHistPreview({...plan,file:t.files[0].name})}catch(err){toast(err.message||'Falha ao analisar arquivo histórico','err')}finally{t.value=''}return} if(t.id==='imf'&&t.files[0]){doImport(t.files[0]);t.value='';return}
 if(d.f){F[d.f]=t.value;FV++;$('#vw').scrollTop=0;paint(true);return updSel()}
 if(t.classList.contains('sc')){tgl(SEL,d.i,t.checked);return updSel()}
 if(t.id==='sa'){filtered().forEach(r=>tgl(SEL,r.id,t.checked));paint(true);return updSel()}
