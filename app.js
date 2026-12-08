@@ -446,12 +446,32 @@ if(d.f){F[d.f]=t.value;FV++;$('#vw').scrollTop=0;paint(true);return updSel()}
 if(t.classList.contains('sc')){tgl(SEL,d.i,t.checked);return updSel()}
 if(t.id==='sa'){filtered().forEach(r=>tgl(SEL,r.id,t.checked));paint(true);return updSel()}
 if(d.k){const r=RM.get(d.i);if(!r)return;const val=t.type==='checkbox'?t.checked:t.value;const x=chg(r,d.k,val,PF.role,PF.user);if(x){toast(x,'warn');t.value=disp(r,d.k);return}
-let autoStatus=null;
-if(d.k==='pr' && /^PR\d{6}$/i.test(String(val||'').trim())) autoStatus='PR EM APROVAÇÃO';
-if(d.k==='ped' && /^45/.test(String(val||'').trim())) autoStatus='PEDIDO ENVIADO';
 touch(r);t.value=disp(r,d.k);
-if(autoStatus && r.sp!==autoStatus && can(PF.role,'sp')){const before=r.sp||'';r.sp=autoStatus;dirty.add(r.id);RM.set(r.id,r);DV++;log(r,'sp',before,autoStatus);const statusEl=t.closest('tr')?.querySelector('[data-k="sp"]');if(statusEl){statusEl.value=autoStatus;const c=SPC[autoStatus];statusEl.style.cssText=c?`background:${c}!important;border-radius:6px;font-weight:600`:''}}
-if(d.k==='cat')autoAnal(r);if(d.k==='valor')updTot();const tr=t.closest('tr');if(tr){const l=light(r);tr.querySelector('.d').className='d '+l;if(d.k==='sp'||autoStatus){const statusEl=tr.querySelector('[data-k="sp"]');if(statusEl){const c=SPC[r.sp];statusEl.style.cssText=c?`background:${c}!important;border-radius:6px;font-weight:600`:''}}}return}
+/* Regra automática e reversível: Pedido válido tem prioridade; sem pedido, usa a PR. */
+let autoStatus=null;
+if(d.k==='pr'||d.k==='ped'){
+  const pedido=String(r.ped||'').trim();
+  const pr=String(r.pr||'').trim();
+  if(/^45/.test(pedido)) autoStatus='PEDIDO ENVIADO';
+  else if(/^PR\d{6}$/i.test(pr)) autoStatus='PR EM APROVAÇÃO';
+  else autoStatus='';
+  if(r.sp!==autoStatus){
+    const before=r.sp||'';
+    r.sp=autoStatus;
+    RM.set(r.id,r);
+    dirty.add(r.id);
+    DV++;
+    log(r,'sp',before,autoStatus);
+    sched();
+    const statusEl=t.closest('tr')?.querySelector('[data-k="sp"]');
+    if(statusEl){
+      statusEl.value=autoStatus;
+      const c=SPC[autoStatus];
+      statusEl.style.cssText=c?`background:${c}!important;border-radius:6px;font-weight:600`:'';
+    }
+  }
+}
+if(d.k==='cat')autoAnal(r);if(d.k==='valor')updTot();const tr=t.closest('tr');if(tr){const l=light(r);tr.querySelector('.d').className='d '+l;if(d.k==='sp'||autoStatus!==null){const statusEl=tr.querySelector('[data-k="sp"]');if(statusEl){const c=SPC[r.sp];statusEl.style.cssText=c?`background:${c}!important;border-radius:6px;font-weight:600`:''}}}return}
 if(d.l){if(PF.role!=='Administrador')return;const o=L[d.l].length;L[d.l]=[...new Set(t.value.split('\n').map(x=>x.trim()).filter(Boolean))];H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(lista)',c:d.l,k:'itens',a:o,b:L[d.l].length});DV++;sched();return toast('Lista atualizada')}
 if(d.tp){if(PF.role!=='Administrador')return;const ln=t.value.split('\n').map(x=>x.split('|').map(y=>y.trim())).filter(x=>x[0]||x[1]).map(x=>[x[0]||'',x[1]||'',(x[2]||'').toUpperCase()]);if(ln.length)TPLO[d.tp]=ln;else delete TPLO[d.tp];H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:'(template)',c:MARCAS[d.tp],k:'linhas',a:'',b:ln.length});sched();return toast('Template '+MARCAS[d.tp]+' salvo: vale para as próximas lojas')}});
 document.addEventListener('input',e=>{if(e.target.id==='fr-q'&&mine(e)){FREIGHT_Q=e.target.value;clearTimeout(e.target.h);e.target.h=setTimeout(()=>{const p=$('#gb');if(p&&TAB==='frete')p.innerHTML=freightPage()},180);return}if(e.target.dataset&&e.target.dataset.dashf==='loja'&&mine(e)){const el=e.target;clearTimeout(el._dashTimer);el._dashTimer=setTimeout(()=>{DASH_FILTER.loja=el.value.trim();showTab()},350);return}if(e.target.id==='q'&&mine(e)){clearTimeout(e.target.h);e.target.h=setTimeout(()=>{Q=e.target.value;FV++;$('#vw').scrollTop=0;paint(true);updSel()},140)}});
