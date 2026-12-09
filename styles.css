@@ -227,3 +227,16 @@ textarea{width:100%;height:170px;background:var(--sf);border:1px solid var(--bd)
 .fr-nf-remove{border:0;border-radius:50%;width:19px;height:19px;line-height:17px;padding:0;background:#fee2e2;color:#991b1b;font-size:16px;font-weight:900;cursor:pointer;flex:0 0 auto}
 .fr-nf-remove:hover{background:#fecaca}
 .fr-filters label select{max-width:230px}
+
+/* Ajustes finos de cabeçalho e largura da coluna de NF no Frete */
+.fr-table th{padding:8px 5px;white-space:nowrap;font-size:9px;line-height:1.1;vertical-align:middle}
+.fr-table th .fr-sort{display:inline-flex;align-items:center;justify-content:center;gap:3px;max-width:100%;white-space:nowrap;vertical-align:middle;padding:2px 0;font-size:inherit;line-height:1.1}
+.fr-table th .fr-sort-label{display:inline-block;white-space:nowrap}
+.fr-table th .fr-sort-icon{display:inline-block;flex:0 0 auto;font-size:8px;line-height:1;opacity:.8;margin:0;transform:none}
+.fr-table th .fr-drag{font-size:9px;margin-left:2px;vertical-align:middle;line-height:1;opacity:.65}
+.fr-table th[data-fr-col="nf"],.fr-table td.fr-nf{min-width:74px!important;width:74px;max-width:74px!important;padding-left:4px;padding-right:4px}
+.fr-table td.fr-nf{text-align:center;overflow:hidden}
+.fr-nf-actions{max-width:64px;gap:2px}
+.fr-nf-actions .fr-nf-link{max-width:43px;min-width:0;padding:3px 4px;font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-nf-pending{display:inline-block;max-width:64px;font-size:9px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+.fr-nf-remove{width:15px;height:15px;line-height:13px;font-size:13px}
