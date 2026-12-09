@@ -215,3 +215,15 @@ textarea{width:100%;height:170px;background:var(--sf);border:1px solid var(--bd)
 #vw tbody tr:hover td:nth-child(1), #vw tbody tr:hover td:nth-child(2), #vw tbody tr:hover td:nth-child(3){
   background:color-mix(in srgb,var(--ac) 6%,var(--sf));
 }
+
+/* Melhorias do cronograma de Frete */
+.fr-table th[data-fr-col]{cursor:grab;user-select:none}
+.fr-table th[data-fr-col]:active{cursor:grabbing}
+.fr-drag{display:inline-block;margin-left:5px;color:#b8c7f4;font-size:13px;opacity:.8}
+.fr-sort{border:0;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:5px 2px;white-space:normal}
+.fr-confirm-date{display:block;margin:2px auto 0;color:#68751d;font-size:10px;font-weight:800;white-space:nowrap}
+.fr-nf-actions{display:inline-flex;align-items:center;gap:4px;max-width:200px}
+.fr-nf-actions .fr-nf-link{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-nf-remove{border:0;border-radius:50%;width:19px;height:19px;line-height:17px;padding:0;background:#fee2e2;color:#991b1b;font-size:16px;font-weight:900;cursor:pointer;flex:0 0 auto}
+.fr-nf-remove:hover{background:#fecaca}
+.fr-filters label select{max-width:230px}
