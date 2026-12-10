@@ -118,7 +118,7 @@ function mountCtrl(b){b.innerHTML=`<div class="tb"><input id="q" placeholder="Bu
 <datalist id="dl_emp">${(L.emp||[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist><div class="w" id="vw">${headH()}</div><div id="tt" class="c"></div>${R.length?'':'<p class="mu">Nenhuma loja cadastrada ainda.</p>'}<div class="control-bottom-actions"><div><strong>Cadastro pontual</strong><span>Inclua uma loja individualmente, sem importar uma planilha.</span></div><button class="b p" id="nw-bottom">＋ Nova Loja</button></div>`;WIN=[-1,-1];paint(true);updSel();$('#vw').addEventListener('scroll',()=>{if(!$('#vw').r){$('#vw').r=1;requestAnimationFrame(()=>{$('#vw').r=0;paint()})}})}
 /* ---------- controle de frete ---------- */
 let FREIGHT_FILTER={marca:'',loja:'',status:'',acao:'',fornecedor:''}, FREIGHT_Q='', FREIGHT_SORT=0, FREIGHT_SORT_KEY='', FREIGHT_SORT_DIR=1, CTRL_SORT=0;
-const FREIGHT_COL_DEFAULT=['loja','equip','status','owner','pedido','nf','prevprod','prodreal','coletado','prevfrete','realfrete','inaug','entregue'];
+const FREIGHT_COL_DEFAULT=['loja','equip','status','owner','pedido','nf','prevprod','produzido','prodreal','coletado','prevfrete','realfrete','inaug','entregue'];
 let FREIGHT_COL_ORDER=(()=>{try{const v=JSON.parse(localStorage.getItem('zamp_freight_col_order')||'null');return Array.isArray(v)&&v.length? v:FREIGHT_COL_DEFAULT.slice()}catch(_){return FREIGHT_COL_DEFAULT.slice()}})();
 const FREIGHT_SCOPE=[
  ['AR CONDICIONADO','AR CONDICIONADO','THIAGO'],
@@ -149,26 +149,58 @@ const freightKey=(cat,acao)=>NH(cat)+'|'+NH(acao);
 const FREIGHT_SCOPE_MAP=new Map(FREIGHT_SCOPE.map(([cat,acao,owner])=>[freightKey(cat,acao),owner]));
 const freightOwner=r=>FREIGHT_SCOPE_MAP.get(freightKey(r.cat,r.acao))||'—';
 const inFreightScope=r=>FREIGHT_SCOPE_MAP.has(freightKey(r.cat,r.acao));
+
+const FREIGHT_PRODUCTION_TERMS=[
+ ['ENTRADA DE ENERGIA',10],['CAMARA FRIA',50],['AR CONDICIONADO',60],
+ ['COMUNICACAO VISUAL',60],['MARCENARIA',60],['QUADROS',30],['COIFA',30],
+ ['EXAUSTOR',37],['DAMPER',30],['PLATAFORMA',75],['BOILER',20],['BOMBAS',20],
+ ['GRELHAS',15],['PIT STOP',10],['LUMINARIAS',45],['TREINNAR',30],
+ ['REVESTIMENTO',30],['POSTE',30],['MOBILIARIO',40],['MONT COZINHA',10],
+ ['TAGUEAMENTO',15],['PLATLOG CADASTRO',25],['FRETE 1 MATEC',7],
+ ['CADASTRO ECOLAB',20],['EPIS',20],['CADASTRO SUPRICORP',20],
+ ['PLATLOG PEDIDO',20],['MAT ESCRITORIO',20],['MAT LIMPEZA',20],
+ ['PIT STOP DESLOCAMENTO',10],['TREINNAR CO2 MULTA',30]
+];
+function freightProductionDays(r){
+ const text=NH((r.acao||'')+' '+(r.cat||''));
+ const matches=FREIGHT_PRODUCTION_TERMS.filter(([term])=>text.includes(NH(term)));
+ if(!matches.length)return null;
+ matches.sort((a,b)=>NH(b[0]).length-NH(a[0]).length);
+ return matches[0][1];
+}
+function freightProductionForecast(r){
+ if(!['PEDIDO ENVIADO','REQUISITADO'].includes(String(r.sp||'').trim().toUpperCase())||!r.dped)return '';
+ const days=freightProductionDays(r);if(days==null)return '';
+ const d=new Date(r.dped+'T12:00:00');if(Number.isNaN(d.getTime()))return '';
+ d.setDate(d.getDate()+days);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function freightRealDate(r){
+ if(!r.frete_coletado)return '';
+ const d=new Date(r.frete_coletado+'T12:00:00');if(Number.isNaN(d.getTime()))return '';
+ d.setDate(d.getDate()+7);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function freightDeliveryDate(r){return typeof r.frete_entregue==='string'?r.frete_entregue:(r.frete_entregue_em||'');}
 function freightRows(){
  const q=FREIGHT_Q.trim().toLocaleLowerCase('pt-BR');
  return R.filter(r=>inFreightScope(r)&&(!FREIGHT_FILTER.marca||r.marca===FREIGHT_FILTER.marca)&&(!FREIGHT_FILTER.loja||String(r.loja||'').toLocaleLowerCase('pt-BR').includes(FREIGHT_FILTER.loja.toLocaleLowerCase('pt-BR')))&&(!FREIGHT_FILTER.status||r.sp===FREIGHT_FILTER.status)&&(!FREIGHT_FILTER.acao||NH((r.acao||r.cat||''))===FREIGHT_FILTER.acao)&&(!FREIGHT_FILTER.fornecedor||NH(r.emp||'')===FREIGHT_FILTER.fornecedor)&&(!q||[r.loja,r.cod,r.cat,r.acao,r.ped,r.sp,r.emp].join(' ').toLocaleLowerCase('pt-BR').includes(q)))
- .sort((a,b)=>{let d=0;if(FREIGHT_SORT_KEY){const val=r=>FREIGHT_SORT_KEY==='realfrete'?(r.frete_coletado?new Date(new Date(r.frete_coletado+'T12:00:00').getTime()+7*86400000).toISOString().slice(0,10):''):(r[FREIGHT_SORT_KEY]||'');d=String(val(a)||'9999-12-31').localeCompare(String(val(b)||'9999-12-31'))*FREIGHT_SORT_DIR;}if(!d&&FREIGHT_SORT)d=(a.inaug||'9999-12-31').localeCompare(b.inaug||'9999-12-31')*FREIGHT_SORT;return d||(a.loja||'').localeCompare(b.loja||'','pt-BR')||(a.cat||'').localeCompare(b.cat||'','pt-BR')||(a.acao||'').localeCompare(b.acao||'','pt-BR')});
+ .sort((a,b)=>{let d=0;if(FREIGHT_SORT_KEY){const val=r=>FREIGHT_SORT_KEY==='realfrete'?freightRealDate(r):FREIGHT_SORT_KEY==='frete_prevprod'?freightProductionForecast(r):FREIGHT_SORT_KEY==='frete_entregue'?freightDeliveryDate(r):(r[FREIGHT_SORT_KEY]||'');d=String(val(a)||'9999-12-31').localeCompare(String(val(b)||'9999-12-31'))*FREIGHT_SORT_DIR;}if(!d&&FREIGHT_SORT)d=(a.inaug||'9999-12-31').localeCompare(b.inaug||'9999-12-31')*FREIGHT_SORT;return d||(a.loja||'').localeCompare(b.loja||'','pt-BR')||(a.cat||'').localeCompare(b.cat||'','pt-BR')||(a.acao||'').localeCompare(b.acao||'','pt-BR')});
 }
 function freightPage(){
  const rows=freightRows(), scopeRows=R.filter(inFreightScope), brands=[...new Set(scopeRows.map(r=>r.marca).filter(Boolean))].sort(), shops=[...new Set(scopeRows.map(r=>r.loja).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
- const edit=!RO&&can(PF.role,'frete_prevprod'), done=rows.filter(r=>!!(typeof r.frete_entregue==='string'?r.frete_entregue:r.frete_entregue_em)).length;
+ const edit=!RO&&can(PF.role,'frete_prevprod'), done=rows.filter(r=>!!freightDeliveryDate(r)).length, pending=rows.filter(r=>!freightDeliveryDate(r)&&!!freightRealDate(r)).length;
  const statusOpts=[...new Set(scopeRows.map(r=>r.sp).filter(Boolean))].sort(), suppliers=[...new Set(scopeRows.map(r=>r.emp).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const actionOpts=[...new Map(scopeRows.map(r=>[NH(r.acao||r.cat||''),(r.acao||r.cat||'').trim()])).entries()].filter(x=>x[0]&&x[1]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR'));
  const dateInput=(r,k,label)=>`<input aria-label="${label}" type="date" data-fr-id="${r.id}" data-fr-k="${k}" value="${esc(r[k]||'')}" ${edit?'':'disabled'}>`;
  const checkInput=(r,k,dk,label)=>`<label class="fr-check" title="${label}"><input type="checkbox" data-fr-id="${r.id}" data-fr-k="${k}" data-fr-date="${dk}" ${r[k]?'checked':''} ${edit?'':'disabled'}><span></span></label>${r[k]&&r[dk]?`<b class="fr-confirm-date">${BRd(r[dk])}</b>`:''}`;
+ const producedInput=r=>`<label class="fr-check" title="Marcar produzido"><input type="checkbox" data-fr-id="${r.id}" data-fr-k="frete_produzido" ${r.frete_produzido?'checked':''} ${edit?'':'disabled'}><span></span></label>`;
  const sortHead=(key,label)=>`<button type="button" class="fr-sort" data-fr-sort="${key}" title="Ordenar por ${label}"><span class="fr-sort-label">${label}</span><span class="fr-sort-icon" aria-hidden="true">${FREIGHT_SORT_KEY===key?(FREIGHT_SORT_DIR===1?'▲':'▼'):'↕'}</span></button>`;
- const defs={loja:{h:'Loja',c:r=>`<td class="fr-shop"><b>${esc(r.loja||'—')}</b><span>${esc(MARCAS[r.marca]||r.marca||'—')}${r.cod?' · '+esc(r.cod):''}</span></td>`},equip:{h:'Equipamento',c:r=>`<td class="fr-equipment"><b>${esc(r.cat||'—')}</b><span>${esc(r.acao||'')}</span></td>`},status:{h:'Status Pedido',c:r=>`<td><span class="fr-status ${r.sp==='PEDIDO ENVIADO'?'is-done':r.sp?'is-pending':'is-empty'}" title="Fornecedor: ${esc(r.emp||'Não informado')}">${esc(r.sp||'Sem status')}</span></td>`},owner:{h:'Responsável',c:r=>`<td class="fr-owner">${esc(freightOwner(r))}</td>`},pedido:{h:'Nº pedido',c:r=>`<td class="fr-order">${esc(r.ped||'—')}</td>`},nf:{h:'NF PRODUTO',c:r=>`<td class="fr-nf">${r.nfa&&r.nfa.path?`<span class="fr-nf-actions"><button class="b fr-nf-link" data-nfd="${esc(r.nfa.path)}" data-nfn="${esc(r.nfa.n||'NF produto')}" title="Abrir / baixar NF">📎 ${esc(r.nfa.n||'Ver NF')}</button>${(!RO&&can(PF.role,'nota'))?`<button class="fr-nf-remove" data-fr-nf-remove="${r.id}" title="Excluir anexo">×</button>`:''}</span>`:`<span class="fr-nf-pending">Aguardando NF</span>`}</td>`},prevprod:{h:sortHead('frete_prevprod','PRODUÇÃO PREVISTA'),c:r=>`<td>${dateInput(r,'frete_prevprod','Produção prevista')}</td>`},prodreal:{h:sortHead('frete_producao_real','PRODUÇÃO REAL'),c:r=>`<td>${dateInput(r,'frete_producao_real','Produção real')}</td>`},coletado:{h:sortHead('frete_coletado','Coletado em'),c:r=>`<td>${dateInput(r,'frete_coletado','Data da coleta')}</td>`},prevfrete:{h:sortHead('frete_prevdata','Previsão de Frete 1'),c:r=>`<td><input type="date" aria-label="Previsão de Frete 1 importada" value="${esc(r.frete_prevdata||'')}" disabled title="Data preenchida pela importação de Frete 1"></td>`},realfrete:{h:sortHead('realfrete','FRETE 1 REAL'),c:r=>{const d=r.frete_coletado?new Date(new Date(r.frete_coletado+'T12:00:00').getTime()+7*86400000).toISOString().slice(0,10):'';return `<td>${d?`<span class="fr-frete1">${BRd(d)}</span>`:'—'}</td>`}},inaug:{h:sortHead('inaug','Inauguração'),c:r=>`<td class="fr-inaug">${esc(r.inaug?BRd(r.inaug):'—')}</td>`},entregue:{h:sortHead('frete_entregue','Entregue na Loja'),c:r=>{const v=typeof r.frete_entregue==='string'?r.frete_entregue:(r.frete_entregue_em||'');return `<td class="fr-delivery-date">${dateInput({...r,frete_entregue:v},'frete_entregue','Data de entrega na loja')}${v?'<span class="fr-delivery-dot" title="Data informada"></span>':''}</td>`}}};
- const keys=[...FREIGHT_COL_ORDER.filter(k=>defs[k]),...FREIGHT_COL_DEFAULT.filter(k=>!FREIGHT_COL_ORDER.includes(k))];
+ const defs={loja:{h:'Loja',c:r=>`<td class="fr-shop"><b>${esc(r.loja||'—')}</b><span>${esc(MARCAS[r.marca]||r.marca||'—')}${r.cod?' · '+esc(r.cod):''}</span></td>`},equip:{h:'Equipamento',c:r=>`<td class="fr-equipment"><b>${esc(r.cat||'—')}</b><span>${esc(r.acao||'')}</span></td>`},status:{h:'Status Pedido',c:r=>`<td><span class="fr-status ${r.sp==='PEDIDO ENVIADO'?'is-done':r.sp?'is-pending':'is-empty'}" title="Fornecedor: ${esc(r.emp||'Não informado')}">${esc(r.sp||'Sem status')}</span></td>`},owner:{h:'Responsável',c:r=>`<td class="fr-owner">${esc(freightOwner(r))}</td>`},pedido:{h:'Nº pedido',c:r=>`<td class="fr-order">${esc(r.ped||'—')}</td>`},nf:{h:'NF PRODUTO',c:r=>`<td class="fr-nf">${r.nfa&&r.nfa.path?`<span class="fr-nf-actions"><button class="b fr-nf-link" data-nfd="${esc(r.nfa.path)}" data-nfn="${esc(r.nfa.n||'NF produto')}" title="Abrir / baixar NF">📎 ${esc(r.nfa.n||'Ver NF')}</button>${(!RO&&can(PF.role,'nota'))?`<button class="fr-nf-remove" data-fr-nf-remove="${r.id}" title="Excluir anexo">×</button>`:''}</span>`:`<span class="fr-nf-pending">Aguardando NF</span>`}</td>`},prevprod:{h:sortHead('frete_prevprod','PRODUÇÃO PREVISTA'),c:r=>{const forecast=freightProductionForecast(r);const late=!!(r.frete_producao_real&&forecast&&r.frete_producao_real>forecast);return `<td class="fr-production-forecast">${forecast?`<span class="fr-production-date">${BRd(forecast)}</span>${late?'<i class="fr-production-warning" title="Produção real posterior à previsão"></i>':''}`:'—'}</td>`}},produzido:{h:'PRODUZIDO',c:r=>`<td class="fr-produced">${producedInput(r)}</td>`},prodreal:{h:sortHead('frete_producao_real','PRODUÇÃO REAL'),c:r=>`<td>${dateInput(r,'frete_producao_real','Produção real')}</td>`},coletado:{h:sortHead('frete_coletado','Coletado em'),c:r=>`<td>${dateInput(r,'frete_coletado','Data da coleta')}</td>`},prevfrete:{h:sortHead('frete_prevdata','Previsão de Frete 1'),c:r=>`<td><input type="date" aria-label="Previsão de Frete 1 importada" value="${esc(r.frete_prevdata||'')}" disabled title="Data preenchida pela importação de Frete 1"></td>`},realfrete:{h:sortHead('realfrete','FRETE 1 REAL'),c:r=>{const d=freightRealDate(r);return `<td>${d?`<span class="fr-frete1">${BRd(d)}</span>`:'—'}</td>`}},inaug:{h:sortHead('inaug','Inauguração'),c:r=>`<td class="fr-inaug">${esc(r.inaug?BRd(r.inaug):'—')}</td>`},entregue:{h:sortHead('frete_entregue','Entregue na Loja'),c:r=>{const v=typeof r.frete_entregue==='string'?r.frete_entregue:(r.frete_entregue_em||'');return `<td class="fr-delivery-date">${dateInput({...r,frete_entregue:v},'frete_entregue','Data de entrega na loja')}${v?'<span class="fr-delivery-dot" title="Data informada"></span>':''}</td>`}}};
+ const order=FREIGHT_COL_ORDER.filter(k=>defs[k]);if(!order.includes('produzido')){const at=order.indexOf('prevprod');order.splice(at>=0?at+1:order.length,0,'produzido')}const keys=[...order,...FREIGHT_COL_DEFAULT.filter(k=>!order.includes(k))];
  return `<section class="freight-page"><div class="fr-head"><div><span class="fr-kicker">PLANEJAMENTO ZAMP · LOGÍSTICA</span><h2>Controle de Frete</h2><p>Acompanhamento por loja e por equipamento. Dados operacionais sincronizados com a aba Controle.</p></div><div class="fr-live"><i></i> Dados vinculados ao Controle</div><div class="fr-sheet-actions"><button class="fr-sheet-trigger" id="fr-sheet-toggle" aria-label="Abrir opções de planilha" aria-expanded="false" title="Opções de planilha">▦</button><div class="fr-sheet-menu" id="fr-sheet-menu" hidden><button type="button" id="fr-import">⇧ Importar datas Frete 1</button><button type="button" id="fr-export">⇩ Exportar Excel filtrado</button></div><input type="file" id="fr-file" hidden accept=".xlsx,.xls"></div></div>
- <div class="fr-kpis"><div><span>Itens filtrados</span><b>${rows.length}</b></div><div><span>Entregues na loja</span><b>${done}</b></div><div><span>Pendentes de entrega</span><b>${Math.max(0,rows.length-done)}</b></div></div>
+ <div class="fr-kpis"><div><span>Itens filtrados</span><b>${rows.length}</b></div><div><span>Entregues na loja</span><b>${done}</b></div><div><span>Pendentes de entrega</span><b>${pending}</b></div></div>
  <div class="fr-filters"><label>Buscar loja / equipamento / pedido<input id="fr-q" placeholder="Digite para pesquisar..." value="${esc(FREIGHT_Q)}"></label><label>Bandeira<select data-fr-filter="marca"><option value="">Todas</option>${brands.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.marca===x?'selected':''}>${esc(MARCAS[x]||x)}</option>`).join('')}</select></label><label>Loja<select data-fr-filter="loja"><option value="">Todas as lojas</option>${shops.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.loja===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Status do pedido<select data-fr-filter="status"><option value="">Todos</option>${statusOpts.map(x=>`<option value="${esc(x)}" ${FREIGHT_FILTER.status===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Ação / equipamento<select data-fr-filter="acao"><option value="">Todas</option>${actionOpts.map(([k,x])=>`<option value="${k}" ${FREIGHT_FILTER.acao===k?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>Fornecedor<select data-fr-filter="fornecedor"><option value="">Todos</option>${suppliers.map(x=>`<option value="${esc(NH(x))}" ${FREIGHT_FILTER.fornecedor===NH(x)?'selected':''}>${esc(x)}</option>`).join('')}</select></label><button class="b" id="fr-clear">Limpar filtros</button></div>
  <div class="fr-table-wrap"><table class="fr-table"><thead><tr>${keys.map(k=>`<th draggable="true" data-fr-col="${k}" title="Arraste para reordenar">${defs[k].h}<span class="fr-drag">⠿</span></th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${keys.map(k=>defs[k].c(r)).join('')}</tr>`).join('')||`<tr><td colspan="${keys.length}" class="fr-empty">Nenhum item encontrado para os filtros selecionados.</td></tr>`}</tbody></table></div>
- <p class="fr-note">Arraste os cabeçalhos para reorganizar as colunas. Clique nos títulos de data para ordenar. Frete 1 Real é calculado como Coletado em + 7 dias. A importação Excel continua alterando exclusivamente a Previsão de Frete 1.</p></section>`;
+ <p class="fr-note">Arraste os cabeçalhos para reorganizar as colunas. Clique nos títulos de data para ordenar. Produção prevista: Data do Pedido + prazo do equipamento, quando o status for Requisitado ou Pedido Enviado. Frete 1 Real: Coletado em + 7 dias. A importação Excel continua alterando exclusivamente a Previsão de Frete 1.</p></section>`;
 }
 function exportFreightExcel(){
  if(!window.XLSX)throw new Error('Biblioteca Excel indisponível.');
@@ -177,11 +209,11 @@ function exportFreightExcel(){
   'Loja':r.loja||'', 'BKN':r.cod||'', 'Bandeira':MARCAS[r.marca]||r.marca||'',
   'Categoria':r.cat||'', 'Ação / Equipamento':r.acao||'', 'Responsável':freightOwner(r),
   'Status do pedido':r.sp||'', 'Nº pedido':r.ped||'', 'NF Produto':r.nfa?.n||'',
-  'PRODUÇÃO PREVISTA':r.frete_prevprod||'', 'PRODUÇÃO REAL':r.frete_producao_real||'',
-  'Coletado em':r.frete_coletado||'', 'Previsão de Frete 1':r.frete_prevdata||'', 'FRETE 1 REAL':r.frete_coletado?new Date(new Date(r.frete_coletado+'T12:00:00').getTime()+7*86400000).toISOString().slice(0,10):'',
-  'Inauguração':r.inaug||'', 'Entregue na loja':(typeof r.frete_entregue==='string'?r.frete_entregue:(r.frete_entregue_em||''))
+  'PRODUÇÃO PREVISTA':freightProductionForecast(r), 'PRODUZIDO':r.frete_produzido?'Sim':'Não', 'PRODUÇÃO REAL':r.frete_producao_real||'',
+  'Coletado em':r.frete_coletado||'', 'Previsão de Frete 1':r.frete_prevdata||'', 'FRETE 1 REAL':freightRealDate(r),
+  'Inauguração':r.inaug||'', 'Entregue na loja':freightDeliveryDate(r)
  }));
- const headers=['Loja','BKN','Bandeira','Categoria','Ação / Equipamento','Responsável','Status do pedido','Nº pedido','NF Produto','PRODUÇÃO PREVISTA','PRODUÇÃO REAL','Coletado em','Previsão de Frete 1','FRETE 1 REAL','Inauguração','Entregue na loja'];
+ const headers=['Loja','BKN','Bandeira','Categoria','Ação / Equipamento','Responsável','Status do pedido','Nº pedido','NF Produto','PRODUÇÃO PREVISTA','PRODUZIDO','PRODUÇÃO REAL','Coletado em','Previsão de Frete 1','FRETE 1 REAL','Inauguração','Entregue na loja'];
  const wb=XLSX.utils.book_new(), ws=XLSX.utils.json_to_sheet(data,{header:headers});
  ws['!cols']=headers.map(k=>({wch:Math.min(32,Math.max(14,k.length+3))}));
  XLSX.utils.book_append_sheet(wb,ws,'Frete filtrado');
@@ -205,7 +237,7 @@ function saveFreightField(id,k,value){
  if(RO||!can(PF.role,k))return toast('Seu perfil não tem permissão para editar o controle de frete','warn');
  const before=r[k]??'';
  if(before===value)return;
- r[k]=value;if(k==='frete_entregue')r.frete_entregue_em='';H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:r.loja,c:(r.cat||'')+' / '+(r.acao||''),k:({frete_prevprod:'PRODUÇÃO PREVISTA',frete_producao_real:'PRODUÇÃO REAL',frete_coletado:'Coletado em',frete_entregue:'Entregue na Loja'})[k]||k,a:String(before),b:String(value)});
+ r[k]=value;H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:r.loja,c:(r.cat||'')+' / '+(r.acao||''),k:({frete_prevprod:'PRODUÇÃO PREVISTA',frete_producao_real:'PRODUÇÃO REAL',frete_coletado:'Coletado em',frete_entregue:'Entregue na Loja',frete_produzido:'Produzido'})[k]||k,a:String(before),b:String(value)});
  if(H.length>3000)H.length=3000;
  touch(r);toast('Controle de frete atualizado','ok');
 }
