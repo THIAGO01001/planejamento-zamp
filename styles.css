@@ -250,3 +250,12 @@ textarea{width:100%;height:170px;background:var(--sf);border:1px solid var(--bd)
 .fr-production-forecast{white-space:nowrap;font-weight:700}
 .fr-production-date{display:inline-block}
 .fr-production-warning{display:inline-block;width:8px;height:8px;border-radius:50%;background:#eab308;margin-left:6px;vertical-align:middle}
+
+
+/* Sinalização em formato de cápsula: sem bolinhas ao lado dos campos */
+.fr-delivery-date{white-space:nowrap;text-align:center}
+.fr-delivery-date input[type="date"]{max-width:132px;vertical-align:middle}
+.fr-delivery-date input[type="date"].is-delivered{border:1.5px solid #16a34a!important;background:#f0fdf4!important;color:#166534!important;border-radius:9px;box-shadow:0 0 0 2px rgba(34,197,94,.10)}
+.fr-production-date{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border:1px solid transparent;border-radius:9px;line-height:1.2}
+.fr-production-date.is-late{border:1.5px solid #eab308;background:#fefce8;color:#854d0e;box-shadow:0 0 0 2px rgba(234,179,8,.10)}
+.fr-production-warning,.fr-delivery-dot{display:none!important}
