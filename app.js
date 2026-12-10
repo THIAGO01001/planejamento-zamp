@@ -239,7 +239,20 @@ function saveFreightField(id,k,value){
  if(before===value)return;
  r[k]=value;H.unshift({t:new Date().toLocaleString('pt-BR'),u:PF.user,l:r.loja,c:(r.cat||'')+' / '+(r.acao||''),k:({frete_prevprod:'PRODUÇÃO PREVISTA',frete_producao_real:'PRODUÇÃO REAL',frete_coletado:'Coletado em',frete_entregue:'Entregue na Loja',frete_produzido:'Produzido'})[k]||k,a:String(before),b:String(value)});
  if(H.length>3000)H.length=3000;
- touch(r);toast('Controle de frete atualizado','ok');
+ touch(r);
+ // Atualiza imediatamente datas calculadas, faróis e indicadores dependentes,
+ // sem exigir troca de filtro ou navegação para outra aba.
+ if(TAB==='frete'){
+  const host=$('#gb');
+  const wrap=host?.querySelector('.fr-table-wrap');
+  const sx=wrap?.scrollLeft||0, sy=wrap?.scrollTop||0;
+  const pageY=window.scrollY||0;
+  if(host)host.innerHTML=freightPage();
+  const next=host?.querySelector('.fr-table-wrap');
+  if(next){next.scrollLeft=sx;next.scrollTop=sy;}
+  window.scrollTo(window.scrollX||0,pageY);
+ }
+ toast('Controle de frete atualizado','ok');
 }
 
 
@@ -448,7 +461,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
 if(t.id==='ro'){PF.role=t.value;savePrefs();if(MODE==='geral'&&TAB==='ctrl')paint(true);return}if(t.id==='us'){PF.user=t.value||'Usuário';savePrefs();return}
 if(!mine(e)&&!(MODE==='base'&&t.id==='hist-file'))return;
 if(d.dashf){DASH_FILTER[d.dashf]=t.value.trim();return showTab()}
-if(d.frId&&d.frK){saveFreightField(d.frId,d.frK,t.type==='checkbox'?t.checked:t.value);if(t.type==='checkbox')showTab();return}
+if(d.frId&&d.frK){saveFreightField(d.frId,d.frK,t.type==='checkbox'?t.checked:t.value);return}
 if(d.frFilter){FREIGHT_FILTER[d.frFilter]=t.value;return showTab()}
 if(t.id==='fr-file'&&t.files[0]){try{await importFreightDates(t.files[0])}catch(err){toast(err.message||'Falha ao importar Frete 1','err')}finally{t.value=''}return}if(t.id==='hist-file'&&t.files[0]){try{const plan=parseHistorical(await t.files[0].arrayBuffer());showHistPreview({...plan,file:t.files[0].name})}catch(err){toast(err.message||'Falha ao analisar arquivo histórico','err')}finally{t.value=''}return} if(t.id==='imf'&&t.files[0]){doImport(t.files[0]);t.value='';return}
 if(d.f){F[d.f]=t.value;FV++;$('#vw').scrollTop=0;paint(true);return updSel()}
